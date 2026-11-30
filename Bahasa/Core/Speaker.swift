@@ -122,29 +122,6 @@ extension Speaker: AVSpeechSynthesizerDelegate {
     }
 }
 
-/// Haptic feedback for selection, correct and wrong.
-enum Haptics {
-    static func select() {
-        UISelectionFeedbackGenerator().selectionChanged()
-    }
-
-    static func correct() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    static func wrong() {
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
-    }
-
-    static func tap() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    static func pop() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    }
-}
-
 /// `-tab learn|talk|patterns|phrases`, `-lesson <id>`, `-scenario <id>`, `-scene <id>`, `-stage <stage>` for screenshot runs.
 enum LaunchArgs {
     static func string(_ key: String) -> String? {
@@ -180,6 +157,8 @@ enum LaunchArgs {
 
     static var tab: AppTab? { string("tab").flatMap { AppTab(rawValue: $0) } }
     static var lesson: String? { string("lesson") }
+    /// `-lessonDone` (with `-lesson <id>`) opens straight on the lesson's finish screen.
+    static var lessonDone: Bool { flag("lessonDone") }
     static var scenario: String? { string("scenario") }
     /// `-scene id.warung.lunch` opens a Rehearsal Scene; add `-stage watch|rehearse|perform|live|recall`.
     static var scene: String? { string("scene") }

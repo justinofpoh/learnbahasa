@@ -25,13 +25,13 @@
       <p class="lede">Short version: without an account, your progress stays on your device. If you choose to sign in, we store your progress so it syncs to your other devices, and nothing else.</p>
 
       <h2>What we collect</h2>
-      <p>Nothing personal unless you choose to sign in. Learn Bahasa has no analytics, no ads and no tracking, and works fully without an account. If you sign in, we keep only what's needed to sync your progress (below). Subscription status is described under Purchases.</p>
+      <p>Learn Bahasa has no ads and no tracking, and works fully without an account. To improve the app, it uses PostHog for product analytics and session replay (see Analytics below). Beyond that, nothing personal is collected unless you choose to sign in. If you sign in, we keep only what's needed to sync your progress (below). Subscription status is described under Purchases.</p>
 
       <h2>Your progress</h2>
       <p>Lessons done, chats played, your streak, your name and country (if you add them) and your saved lines are stored only on your device, in the app's own storage. They are never uploaded. Deleting the app deletes them. If you back up your iPhone with iCloud or a computer, Apple may include this data in that backup under Apple's own terms.</p>
 
       <h2>If you sign in (optional)</h2>
-      <p>You can sign in with Apple or Google to keep your progress in sync between the app and learnbahasa.app. Then we store, in our database at Supabase: your email address (with Sign in with Apple you can hide it behind an Apple relay address), an account ID, and your progress (lessons and chats finished, XP, your name, country, chosen avatar and level, and saved lines). We use it only to sync your progress. We never sell it or use it for ads. Your subscription is linked to the same account ID at RevenueCat so Plus follows you.</p>
+      <p>You can sign in with Apple or Google to keep your progress in sync between the app and learnbahasa.app. Then we store, in our database at Supabase: your email address (with Sign in with Apple you can hide it behind an Apple relay address), an account ID, and your progress (lessons and chats finished, XP, your name, country, chosen avatar and level, and saved lines). We use it only to sync your progress. We never sell it or use it for ads. Your subscription is linked to the same account ID (and its email address) at RevenueCat so Plus follows you.</p>
       <p>You can delete your account at any time in the app (Profile › Delete account) or on the website. That removes the account and everything stored with it straight away.</p>
 
       <h2>Microphone and speech recognition</h2>
@@ -40,8 +40,14 @@
       <h2>Voices</h2>
       <p>The Indonesian you hear is read aloud by Apple's built-in text-to-speech on your device. No audio is sent over the internet.</p>
 
+      <h2>Giveaways</h2>
+      <p>If you claim a giveaway code at learnbahasa.app/giveaway, we store the code, the email you enter, the account it belongs to and when you claimed it, so Plus can be added to that account and each code is used fairly. If you tick the optional box, we also store that you agreed to occasional emails about new chats and lessons; we never email you otherwise, and you can unsubscribe at any time.</p>
+
+      <h2>Analytics</h2>
+      <p>The app uses PostHog to understand how it's used: which screens people open, which lessons and chats they finish, and where they get stuck. It also records session replays: a recording of the screens and taps inside the app, with everything you type (such as your name) hidden. If you're signed in, this is linked to your account ID and email so we can help you if something goes wrong. We use it only to improve Learn Bahasa; it's never used for advertising, never sold, and not combined with data from other companies' apps. PostHog's privacy policy is at posthog.com/privacy.</p>
+
       <h2>Purchases</h2>
-      <p>If you subscribe or buy something in the app, Apple handles the payment through the App Store. Learn Bahasa never sees your name, card or payment details. It only learns whether your purchase is active, so it can unlock the content. Subscriptions are handled through RevenueCat, a service that checks your App Store receipts: it receives your purchase details (which plan, when it renews) and a random ID created for this app, never your name, email or card. RevenueCat's privacy policy is at revenuecat.com/privacy.</p>
+      <p>If you subscribe or buy something in the app, Apple handles the payment through the App Store. Learn Bahasa never sees your name, card or payment details. It only learns whether your purchase is active, so it can unlock the content. Subscriptions are handled through RevenueCat, a service that checks your App Store receipts: it receives your purchase details (which plan, when it renews) and an ID for this app, never your name or card. If you're signed in, that ID is your account ID and RevenueCat also stores your account's email address, so your subscription is linked to your account and we can find it if you contact support. RevenueCat's privacy policy is at revenuecat.com/privacy.</p>
 
       <h2>The website</h2>
       <p>The free lessons and chats on learnbahasa.app save your progress, name and country in your own browser (local storage) only. Nothing is sent to us, and there are no cookies, ads or analytics. Our web host keeps standard server logs, such as IP addresses, to run the site securely. Lines are played from recordings made with a computer-generated voice (Supertonic by Supertone), or read by your browser's built-in voice.</p>

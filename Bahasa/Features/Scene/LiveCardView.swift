@@ -232,7 +232,7 @@ struct LiveCardView: View {
             }
         }
         if outcome != .notYet { progress.award(15) }
-        outcome == .notYet ? Haptics.tap() : Haptics.correct()
+        outcome == .notYet ? Haptics.tap() : Haptics.celebrate()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { saved = true }
     }
 }

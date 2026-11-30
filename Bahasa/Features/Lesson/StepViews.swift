@@ -143,7 +143,7 @@ struct BuildStepView: View {
                                 .matchedGeometryEffect(id: id, in: tiles)
                                 .onTapGesture {
                                     guard !locked else { return }
-                                    Haptics.tap()
+                                    Haptics.tileOut()
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                                         placed.removeAll { $0 == id }
                                     }
@@ -169,7 +169,7 @@ struct BuildStepView: View {
                                 .matchedGeometryEffect(id: token.id, in: tiles)
                                 .onTapGesture {
                                     guard !locked else { return }
-                                    Haptics.tap()
+                                    Haptics.tileIn()
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                                         placed.append(token.id)
                                     }
@@ -205,12 +205,17 @@ struct WordTile: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(ghost ? Theme.line.opacity(0.35) : (filled ? tint : Theme.card))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(ghost ? .clear : (filled ? .clear : Theme.line), lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(ghost ? .clear : (filled ? .clear : tint.opacity(0.3)), lineWidth: 1.6)
+            )
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(ghost ? .clear : (filled ? tint.darker(0.25) : tint.opacity(0.22)))
+                    .offset(y: 3)
             )
     }
 }
@@ -350,17 +355,9 @@ struct OptionButton: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(selected ? tint.opacity(0.08) : Theme.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(selected ? tint : Theme.line, lineWidth: selected ? 2 : 1)
-            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.candy(tint, selected: selected))
         .disabled(locked)
         .animation(.spring(response: 0.25, dampingFraction: 0.8), value: selected)
     }

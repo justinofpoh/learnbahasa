@@ -50,14 +50,18 @@ struct ProfileSheet: View {
     @AppStorage(ChatPace.storageKey) private var pace: ChatPace = .normal
     @AppStorage(ChatPace.waitKey) private var waitForMe = false
     @AppStorage(Reminders.enabledKey) private var reminderOn = false
+    @AppStorage(Haptics.enabledKey) private var hapticsOn = true
+    @AppStorage(SoundFX.enabledKey) private var sfxOn = true
     @State private var reminderTime: Date = {
         let t = Reminders.shared.time
         return Calendar.current.date(bySettingHour: t.hour ?? 19, minute: t.minute ?? 0, second: 0, of: Date()) ?? Date()
     }()
     @State private var draft = LearnerProfile()
+    @State private var initialProfile = LearnerProfile()
     @State private var paywall: PaywallContext?
     @State private var restoring = false
     @State private var restoreNote: String?
+    @State private var plusTrial: String?
 
     private var avatarID: String { draft.avatar.isEmpty ? Cast.defaultAvatar : draft.avatar }
 
@@ -65,13 +69,12 @@ struct ProfileSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    VStack(spacing: 14) {
-                        CharacterPortrait(characterID: avatarID, tint: Cast.avatarTint(avatarID), size: 92, expression: .happy)
-                            .id(avatarID)
-                            .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        Text(draft.name.isEmpty ? "Your profile" : draft.name)
-                            .font(.rounded(22, .heavy))
-                            .foregroundStyle(Theme.ink)
+                    VStack(spacing: 16) {
+                        ProfileHeroCard(avatarID: avatarID, name: draft.name, level: LearnerLevel(rawValue: draft.level))
+                        Text("Pick your look")
+                            .font(.system(.subheadline, design: .rounded, weight: .bold))
+                            .foregroundStyle(Theme.inkSoft)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
                             ForEach(Cast.avatars, id: \.id) { a in
                                 Button {
@@ -92,13 +95,19 @@ struct ProfileSheet: View {
                     .listRowBackground(Color.clear)
                 }
 
-                if account.isAvailable { accountSection }
+                Section {
+                    PlusProfileCard(trial: plusTrial) {
+                        Haptics.select()
+                        paywall = .general
+                    }
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
 
                 Section {
-                    plusRow
                     if purchases.isPlus {
                         Link(destination: URL(string: "https://apps.apple.com/account/subscriptions")!) {
-                            Label("Manage subscription", systemImage: "creditcard")
+                            TintedLabel("Manage subscription", symbol: "creditcard.fill", tint: Theme.indigo)
                         }
                         .foregroundStyle(Theme.ink)
                     }
@@ -106,18 +115,18 @@ struct ProfileSheet: View {
                         Task { await restore() }
                     } label: {
                         HStack {
-                            Label("Restore purchases", systemImage: "arrow.clockwise")
+                            TintedLabel("Restore purchases", symbol: "arrow.clockwise", tint: Theme.laut)
                             Spacer()
                             if restoring { ProgressView() }
                         }
                     }
                     .foregroundStyle(Theme.ink)
                     .disabled(restoring)
-                } header: {
-                    Text("Bahasa Plus")
                 } footer: {
                     if let restoreNote { Text(restoreNote) }
                 }
+
+                if account.isAvailable { accountSection }
 
                 Section {
                     TextField("Your name", text: $draft.name)
@@ -147,14 +156,28 @@ struct ProfileSheet: View {
                             Label(p.title, systemImage: p.symbol).tag(p)
                         }
                     }
-                    Toggle("Wait for me", isOn: $waitForMe)
+                    Toggle(isOn: $waitForMe) { TintedLabel("Wait for me", symbol: "hand.raised.fill", tint: Theme.laut) }
                         .tint(Theme.sambal)
-                    Toggle("Daily reminder", isOn: Binding(
+                    Toggle(isOn: Binding(
+                        get: { hapticsOn },
+                        set: { on in
+                            hapticsOn = on
+                            if on { Haptics.correct() }
+                        })) { TintedLabel("Haptics", symbol: "iphone.radiowaves.left.and.right", tint: Theme.jambu) }
+                        .tint(Theme.sambal)
+                    Toggle(isOn: Binding(
+                        get: { sfxOn },
+                        set: { on in
+                            sfxOn = on
+                            if on { SoundFX.correct.play() }
+                        })) { TintedLabel("Sound effects", symbol: "music.note", tint: Theme.kunyit) }
+                        .tint(Theme.sambal)
+                    Toggle(isOn: Binding(
                         get: { reminderOn },
                         set: { on in
                             reminderOn = on
                             Task { if on { reminderOn = await Reminders.shared.enable() } else { Reminders.shared.disable() } }
-                        }))
+                        })) { TintedLabel("Daily reminder", symbol: "bell.fill", tint: Theme.sambal) }
                         .tint(Theme.sambal)
                     if reminderOn {
                         DatePicker("Remind me at", selection: Binding(
@@ -168,25 +191,25 @@ struct ProfileSheet: View {
                 } header: {
                     Text("Learning")
                 } footer: {
-                    Text("\(pace.note). With \"Wait for me\", listening chats stop after each line until you tap Next.")
+                    Text("\(pace.note). With \"Wait for me\", listening chats stop after each line until you tap Next. Haptics are the small taps you feel on answers and buttons. Sound effects are soft and follow your silent switch.")
                 }
 
                 Section {
                     Link(destination: URL(string: "mailto:\(LegalLinks.email)")!) {
-                        Label("Email us", systemImage: "envelope")
+                        TintedLabel("Email us", symbol: "envelope.fill", tint: Theme.laut)
                     }
                     Link(destination: LegalLinks.support) {
-                        Label("Help", systemImage: "questionmark.circle")
+                        TintedLabel("Help", symbol: "questionmark", tint: Theme.sawah)
                     }
                     Link(destination: LegalLinks.privacy) {
-                        Label("Privacy", systemImage: "hand.raised")
+                        TintedLabel("Privacy", symbol: "hand.raised.fill", tint: Theme.indigo)
                     }
                     Button {
                         save()
                         onboarded = false
                         dismiss()
                     } label: {
-                        Label("Show the welcome again", systemImage: "sparkles")
+                        TintedLabel("Show the welcome again", symbol: "sparkles", tint: Theme.kunyit)
                     }
                 }
                 .foregroundStyle(Theme.ink)
@@ -206,8 +229,25 @@ struct ProfileSheet: View {
             }
         }
         .tint(Theme.sambal)
-        .onAppear { draft = progress.profile }
+        .onAppear {
+            initialProfile = progress.profile
+            draft = initialProfile
+        }
+        .onChange(of: progress.profile) { _, profile in
+            // Incorporate changes from sign-in or sync for fields the learner has not edited.
+            if draft.name == initialProfile.name { draft.name = profile.name }
+            if draft.country == initialProfile.country { draft.country = profile.country }
+            if draft.city == initialProfile.city { draft.city = profile.city }
+            if draft.avatar == initialProfile.avatar { draft.avatar = profile.avatar }
+            if draft.level == initialProfile.level { draft.level = profile.level }
+            initialProfile = profile
+        }
         .paywall($paywall)
+        .task {
+            guard !purchases.isPlus else { return }
+            if purchases.products.isEmpty { await purchases.loadProducts() }
+            if let annual = purchases.annualProduct { plusTrial = await purchases.trialDescription(for: annual) }
+        }
     }
 
     @ViewBuilder
@@ -215,19 +255,27 @@ struct ProfileSheet: View {
         Section {
             if let user = account.account {
                 HStack(spacing: 12) {
-                    Image(systemName: user.provider == "apple" ? "apple.logo" : "person.crop.circle.badge.checkmark")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 30)
-                    VStack(alignment: .leading, spacing: 2) {
+                    GlossyIcon(symbol: user.provider == "apple" ? "apple.logo" : "person.crop.circle.badge.checkmark",
+                               tint: user.provider == "apple" ? Theme.ink : Theme.laut, size: 38, floats: false)
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("Signed in with \(user.provider == "google" ? "Google" : user.provider == "apple" ? "Apple" : "email")")
                             .font(.rounded(16, .bold))
                             .foregroundStyle(Theme.ink)
-                        Text(syncNote)
-                            .font(.ui(13))
+                        if let email = displayEmail(user.email) {
+                            Text(email)
+                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                .foregroundStyle(Theme.laut)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .textSelection(.enabled)
+                                .accessibilityLabel("Email, \(email)")
+                        }
+                        Label(syncNote, systemImage: "arrow.triangle.2.circlepath")
+                            .font(.ui(12))
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }
+                .padding(.vertical, 2)
                 Button {
                     Task { await account.sync() }
                 } label: {
@@ -265,6 +313,10 @@ struct ProfileSheet: View {
                 }
                 .padding(.vertical, 4)
                 .disabled(account.busy)
+                if account.busy {
+                    ProgressView("Signing in…")
+                        .tint(Theme.sambal)
+                }
             }
         } header: {
             Text("Account")
@@ -286,6 +338,12 @@ struct ProfileSheet: View {
         }
     }
 
+    /// The account's email. Apple's "Hide My Email" relay addresses are shown as such, not as gibberish.
+    private func displayEmail(_ email: String?) -> String? {
+        guard let email, !email.isEmpty else { return nil }
+        return email
+    }
+
     private var syncNote: String {
         switch account.syncState {
         case .idle: return "Progress syncs automatically"
@@ -295,61 +353,16 @@ struct ProfileSheet: View {
         }
     }
 
-    @ViewBuilder
-    private var plusRow: some View {
-        if purchases.isPlus {
-            HStack(spacing: 12) {
-                PlusBadge(size: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Plus is on")
-                        .font(.rounded(16, .bold))
-                        .foregroundStyle(Theme.ink)
-                    Text(plusNote)
-                        .font(.ui(13))
-                        .foregroundStyle(Theme.inkSoft)
-                }
-            }
-            .padding(.vertical, 2)
-        } else {
-            Button {
-                Haptics.select()
-                paywall = .general
-            } label: {
-                HStack(spacing: 12) {
-                    PlusBadge(size: 30)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Get Bahasa Plus")
-                            .font(.rounded(16, .bold))
-                            .foregroundStyle(Theme.sambal)
-                        Text("You're on Free · \(freeSceneCount) of \(SceneLibrary.scenes.count) chats open")
-                            .font(.ui(13))
-                            .foregroundStyle(Theme.inkSoft)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.inkSoft)
-                }
-                .padding(.vertical, 2)
-            }
-        }
-    }
-
-    private var freeSceneCount: Int {
-        SceneLibrary.scenes.filter { Access.scene($0.id, plan: .free) }.count
-    }
-
-    private var plusNote: String {
-        guard let status = purchases.subscription else { return "Every neighbour, every lesson." }
-        let kind = status.productID == ProductIDs.annual ? "Yearly" : "Monthly"
-        guard let date = status.expirationDate else { return kind }
-        let when = date.formatted(date: .abbreviated, time: .omitted)
-        return status.isInTrial ? "\(kind) · free trial until \(when)" : "\(kind) · renews \(when)"
-    }
-
     private func save() {
         let profile = draft
-        progress.mutateRehearsal { $0.profile = profile }
+        guard profile != initialProfile else { return }
+        progress.mutateRehearsal { state in
+            if profile.name != initialProfile.name { state.profile.name = profile.name }
+            if profile.country != initialProfile.country { state.profile.country = profile.country }
+            if profile.city != initialProfile.city { state.profile.city = profile.city }
+            if profile.avatar != initialProfile.avatar { state.profile.avatar = profile.avatar }
+            if profile.level != initialProfile.level { state.profile.level = profile.level }
+        }
     }
 
     private func restore() async {

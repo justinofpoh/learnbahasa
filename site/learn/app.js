@@ -3,6 +3,23 @@
   "use strict";
 
   const view = document.getElementById("view");
+  const H = window.LBHabits;
+
+  // ---------- icons (inline SVG, so they match the text colour everywhere) ----------
+  const svg = (paths) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const ICON = {
+    speaker: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.5a8 8 0 0 1 0 11"/>'),
+    slow: svg('<path d="M3.5 15.5c0-4 3.4-7 7.5-7s7.5 3 7.5 7z" fill="currentColor" stroke="none"/><circle cx="20" cy="13.2" r="1.9" fill="currentColor" stroke="none"/><path d="M6 15.5l-.8 2.5M10 15.5v2.6M14 15.5v2.6M17 15.5l.8 2.5"/><path d="M7.5 12.5l3.5-2.5 3.5 2.5" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>'),
+    review: svg('<path d="M19.5 10.5A7.5 7.5 0 0 0 6 6.6L4.5 8"/><path d="M4.5 4v4h4"/><path d="M4.5 13.5A7.5 7.5 0 0 0 18 17.4l1.5-1.4"/><path d="M19.5 20v-4h-4"/>'),
+    play: svg('<path d="M8 5.8v12.4L18 12z" fill="currentColor" stroke="none"/>'),
+    arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+    chat: svg('<path d="M4 5.5h11a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H9l-4 3.5V15H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-.5V21L16 18h-3.5"/>'),
+    book: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20"/>'),
+    quote: svg('<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>'),
+    cards: svg('<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>'),
+    grid: svg('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
+  };
   let C = null; // content
 
   // ---------- small helpers ----------
@@ -12,9 +29,20 @@
   const accent = (name) => `var(--${name})`;
   const roleColor = (role) => `var(--r-${role || "other"})`;
   const ROLE_LABEL = { subject: "subject", verb: "verb", object: "object", time: "time", helper: "helper", negation: "negation", describe: "describer", question: "question", link: "linker", other: "word" };
-  const PLACE_ART = { warung: "warung", jalan: "jalan", pasar: "pasar", kos: "kos", teman: "ngopi", laundry: "laundry", apotek: "apotek", bengkel: "bengkel", tetangga: "tetangga" };
-  const artFor = (scene) => `/assets/place-${PLACE_ART[scene.id.split(".")[1]] || "warung"}.png`;
-  const faceFor = (id) => `/assets/face-${id}.png`;
+  const PLACE_ART = { warung: "warung", jalan: "jalan", pasar: "pasar", kos: "kos", teman: "ngopi", laundry: "laundry", apotek: "apotek", bengkel: "bengkel", tetangga: "tetangga",
+    kafe: "kafe", rental: "rental", pura: "pura", klinik: "klinik", rumah: "rumah", wa: "wa" };
+  const artFor = (scene) => { const a = PLACE_ART[scene.id.split(".")[1]]; return a ? `/assets/place-${a}.png` : null; };
+  // Places without an exported drawing get a kawung panel in the Scene's colour with the character's initial.
+  const artImg = (scene, cls = "art") => {
+    const src = artFor(scene);
+    return src ? `<img class="${cls}" src="${src}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+      : `<div class="${cls} art-fallback kawung" style="background-color:${accent(scene.accent)}"><span>${esc(scene.characterName.split(" ").pop().charAt(0))}</span></div>`;
+  };
+  // Characters with an exported portrait in /assets. Anyone else gets a round initial, drawn inline.
+  const FACES = new Set(["bli-made", "bu-ketut", "bu-sari", "ibu-wayan", "kak-dewi", "mbak-rina", "mbok-kadek", "pak-agus", "pak-nyoman", "putu",
+    "mas-dimas", "pak-gede", "bli-komang", "dokter-ayu", "pak-ketut"]);
+  const faceFor = (id) => FACES.has(id) ? `/assets/face-${id}.png`
+    : "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#F3D9C7"/><text x="32" y="42" text-anchor="middle" font-family="ui-rounded,system-ui,sans-serif" font-size="28" font-weight="800" fill="#6F4E37">${String(id).split("-").pop().charAt(0).toUpperCase()}</text></svg>`);
   const normal = (s) => String(s).toLowerCase().replace(/[.,!?;:"'()…]/g, "").replace(/\s+/g, " ").trim();
 
   // ---------- storage (per browser, best effort) ----------
@@ -83,7 +111,7 @@
       speechSynthesis.speak(u);
     });
   }
-  const sayButton = (text, slow, role = "tutor") => `<button class="say${slow ? " slow" : ""}" data-say="${esc(text)}" data-role="${esc(role)}"${slow ? ' data-slow="1"' : ""} aria-label="${slow ? "Play slowly" : "Play"}">${slow ? "🐢" : "🔊"}</button>`;
+  const sayButton = (text, slow, role = "tutor") => `<button class="say${slow ? " slow" : ""}" data-say="${esc(text)}" data-role="${esc(role)}"${slow ? ' data-slow="1"' : ""} aria-label="${slow ? "Play slowly" : "Play"}">${slow ? ICON.slow : ICON.speaker}</button>`;
 
   // ---------- dictionary (mirrors Lexicon.lookup in the app) ----------
   function lookup(raw) {
@@ -157,15 +185,24 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [page, arg] = h.split("/");
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (page || "home")));
+    document.body.classList.toggle("in-player", page === "lesson" || page === "chat");
     window.scrollTo(0, 0);
     if (page === "lesson") return lessonPage(arg);
     if (page === "chat") return chatPage(arg);
     if (page === "phrases") return phrasesPage();
     if (page === "patterns") return patternsPage();
+    if (page === "words") return wordsPage();
+    if (page === "chats") return chatsPage();
     return homePage();
   }
 
   // ---------- home ----------
+  /** A name for the greeting, only when someone is signed in. Signed out, the greeting stays general. */
+  function greetName() {
+    const acct = window.LBAccount;
+    if (!acct || !acct.user) return "";
+    return profile().name || acct.displayName || "";
+  }
   function greeting() {
     const h = new Date().getHours();
     if (h < 11) return ["Selamat pagi", "Good morning"];
@@ -175,11 +212,12 @@
   }
   const allLessons = () => C.units.flatMap((u) => u.lessons.map((l) => ({ ...l, unit: u })));
 
-  // ---------- progression: stages open one after another ----------
+  // ---------- progression: one path through lessons and chats ----------
   // Each unit is a stage. A stage opens when the one before it is finished (or the learner skips ahead).
-  // Chats open with the stage whose words they need.
+  // Chats sit at the end of the stage whose words they need, so the path runs lesson, lesson, …, chat, next stage.
   const STAGE_CHATS = { 1: ["id.warung.lunch"], 2: ["id.jalan.ojek"], 3: ["id.laundry.kiloan"], 5: ["id.pasar.sarong", "id.kos.kamar"],
-    6: ["id.apotek.obat"], 7: ["id.teman.ngopi", "id.bengkel.ban"], 9: ["id.tetangga.mampir"] };
+    6: ["id.apotek.obat"], 7: ["id.teman.ngopi", "id.bengkel.ban"], 8: ["id.kafe.kopi"], 9: ["id.tetangga.mampir", "id.rental.motor"],
+    10: ["id.pura.kamen"], 13: ["id.klinik.dokter"], 14: ["id.rumah.tukang"], 15: ["id.wa.janjian"] };
   const stageOfChat = (id) => +(Object.keys(STAGE_CHATS).find((k) => STAGE_CHATS[k].includes(id)) || 1);
   const stageDone = (u, done) => u.lessons.every((l) => done.has(l.id));
   function stageOpen(n, done) {
@@ -192,48 +230,87 @@
     for (const u of C.units) if (stageOpen(u.number, done)) n = u.number;
     return C.units.find((u) => u.number === n) || C.units[0];
   }
+  const chatsOf = (u) => (STAGE_CHATS[u.number] || []).map((id) => C.scenes.find((s) => s.id === id)).filter(Boolean);
+  /** Every lesson and chat in path order. */
+  function pathItems() {
+    return C.units.flatMap((u) => [
+      ...u.lessons.map((l) => ({ type: "lesson", id: l.id, title: l.title, subtitle: l.subtitle, unit: u })),
+      ...chatsOf(u).map((s) => ({ type: "chat", id: s.id, title: s.titleEn, subtitle: `Chat with ${s.characterName}`, unit: u, scene: s })),
+    ]);
+  }
+  const itemDone = (it, p) => (it.type === "lesson" ? p.done.includes(it.id) : p.chats.includes(it.id));
+  const itemHref = (it) => (it.type === "lesson" ? `#/lesson/${it.id}` : `#/chat/${it.id}`);
+  /** The next thing to do: the first open lesson or chat not finished yet. */
+  function nextItem(after) {
+    const p = progress();
+    const done = new Set(p.done);
+    const items = pathItems();
+    const from = after ? items.findIndex((it) => it.id === after) + 1 : 0;
+    const open = (it) => stageOpen(it.unit.number, done) && !itemDone(it, p);
+    return items.slice(from).find(open) || items.find(open) || null;
+  }
   function nextLesson() {
     const done = new Set(progress().done);
     return allLessons().find((l) => stageOpen(l.unit.number, done) && !done.has(l.id));
   }
+  function snapshot() {
+    const p = progress();
+    const done = new Set(p.done);
+    const stages = C.units.filter((u) => stageDone(u, done)).length;
+    const crowns = Object.values(stageStars()).filter((n) => n === 3).length;
+    const chatsThree = Object.values(chatStars()).filter((n) => n === 3).length;
+    return { lessons: p.done.length, chats: p.chats.length, xp: p.xp, stages, allStages: stages === C.units.length, crowns, chatsThree };
+  }
 
+  // ---------- home ----------
   function homePage() {
-    document.title = "Learn · Learn Bahasa";
+    document.title = H.atRisk() ? `🔥 Keep your ${H.streak()}-day streak · Learn Bahasa` : "Learn · Learn Bahasa";
     const [indo, en] = greeting();
     const p = progress();
     const done = new Set(p.done);
-    const next = nextLesson();
     const me = profile();
-    const stage = currentStage(done);
+    const upNext = nextItem();
+    const stage = upNext ? upNext.unit : currentStage(done);
     const stageCount = stage.lessons.filter((l) => done.has(l.id)).length;
     const total = allLessons().length;
-    const reviewable = allLessons().filter((l) => done.has(l.id)).length;
+    const due = reviewCards(true).length;
+    const practised = allLessons().filter((l) => done.has(l.id)).length;
     view.innerHTML = `
-      <div class="hello"><img src="${faceFor("ibu-wayan")}" alt=""><div><h1>${indo}</h1><p>${en}</p></div></div>
-      <div class="stack">
-        <section class="card level">
+      <div class="hello"><img src="${faceFor("ibu-wayan")}" alt=""><div><h1>${indo}${greetName() ? `, ${esc(greetName())}` : ""}</h1><p>${en}</p></div></div>
+      <div class="home">
+        <div class="home-main">
+          <div class="slot o1">${talkShowcase()}</div>
+          <div class="slot o3">${heroCard()}</div>
+          <div class="slot o4">${due ? `<a class="card review due" href="#/lesson/review"><span class="ico">${ICON.review}</span><div><b>Review · ${due} due</b><small>Answers that are about to slip. ${Math.min(due, 10) === 1 ? "One question" : `${Math.min(due, 10)} questions`}, about ${due > 5 ? "two minutes" : "a minute"}.</small></div><span class="tail">${ICON.play}</span></a>`
+          : practised >= 2 ? `<a class="card review" href="#/lesson/review"><span class="ico">${ICON.review}</span><div><b>Quick practice</b><small>Nothing due. Keep your answers fresh anyway.</small></div><span class="tail">${ICON.play}</span></a>` : ""}</div>
+          <div class="slot o5">${featureGrid()}</div>
+          <div class="slot o7"><section class="card level">
           <div class="level-top"><span class="unit-badge" style="background:${accent(stage.accent)}">${stage.number}</span>
             <div><small>Stage ${stage.number} of ${C.units.length}</small><b>${esc(stage.indoTitle)} · ${esc(stage.title)}</b></div>
-            <span class="xp">${p.xp} XP</span></div>
+            ${levelChip(p.xp)}</div>
           <div class="track big"><i style="width:${Math.round((stageCount / stage.lessons.length) * 100)}%;background:${accent(stage.accent)}"></i></div>
-          <p class="note">${stageCount === stage.lessons.length && stage.number < C.units.length ? "Stage finished. The next one is open!" : `${stageCount} of ${stage.lessons.length} lessons in this stage`} · ${p.done.length}/${total} lessons · ${p.chats.length}/${C.scenes.length} chats</p>
-        </section>
-
-        ${next ? `<a class="card app-cta kawung" style="background-color:${accent(next.unit.accent)};text-decoration:none" href="#/lesson/${next.id}">
-            <div><p>Up next · Stage ${next.unit.number}</p><b style="font-size:24px">${esc(next.title)}</b><p>${esc(next.subtitle)}</p></div>
-            <span class="btn small" style="margin-left:auto">Start ▶</span></a>` : ""}
-        ${reviewable >= 2 ? `<a class="card review" href="#/lesson/review"><span>🔁</span><div><b>Quick review</b><small>8 questions from lessons you've done</small></div><span class="tail">▶</span></a>` : ""}
-
-        <section class="path">${C.units.map((u) => stageBlock(u, done, next, p)).join("")}</section>
-
-        <section class="sect">
+          <p class="note">${stageCount === stage.lessons.length && stage.number < C.units.length ? "Stage finished. The next one is open!" : `${stageCount} of ${stage.lessons.length} lessons in this stage`} · ${p.done.length}/${total} lessons · ${p.chats.length}/${C.scenes.length} chats · <a href="#/words">${knownWords().size} words</a></p>
+        </section></div>
+          <div class="slot o8" id="path"><section class="path">${(() => {
+          const next = nextItem();
+          const dueBy = {};
+          for (const c of H.due()) { const lid = c.key.split("#")[0]; dueBy[lid] = (dueBy[lid] || 0) + 1; }
+          return C.units.map((u) => stageBlock(u, done, p, next, dueBy)).join("");
+        })()}</section></div>
+        </div>
+        <aside class="home-side">
+          <div class="slot o2">${todayCard()}</div>
+          <div class="slot o6">${wordCard()}</div>
+          <div class="slot o9">${badgeShelf()}</div>
+          <div class="slot o10"><section class="sect">
           <h2>About you</h2>
           <p class="note">Your details fill the lines you say, like “Saya dari ${esc(me.country || "Australia")}”. Saved in this browser only.</p>
           <form class="card you" id="you" onsubmit="return false">
             <label for="you-name">Your name<input id="you-name" autocomplete="given-name" value="${esc(me.name)}" placeholder="Alex"></label>
             <label for="you-country">From<select id="you-country">${COUNTRIES.map(([en, local]) => `<option value="${esc(local)}"${local === me.country ? " selected" : ""}>${esc(en)}</option>`).join("")}</select></label>
           </form>
-        </section>
+        </section></div>
+        </aside>
       </div>`;
     document.getElementById("you").addEventListener("input", () => {
       store.set("profile", { ...profile(), name: document.getElementById("you-name").value.trim(), country: document.getElementById("you-country").value });
@@ -244,46 +321,248 @@
       if (!msg.hidden) { store.set("skipTo", n); homePage(); return; }
       msg.hidden = false; b.textContent = "Yes, open it";
     });
+    view.querySelectorAll("details.stage-block").forEach((d) => d.addEventListener("toggle", () => {
+      store.set("folds", { ...store.get("folds", {}), [d.dataset.stage]: d.open });
+    }));
+    view.querySelectorAll("[data-scroll]").forEach((b) => b.onclick = () => {
+      const el = document.getElementById(b.dataset.scroll);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    const goalBtn = document.getElementById("goal-btn");
+    if (goalBtn) goalBtn.onclick = () => { document.getElementById("goal-pick").hidden = !document.getElementById("goal-pick").hidden; };
+    view.querySelectorAll("[data-goal]").forEach((b) => b.onclick = () => { H.setGoal(+b.dataset.goal); homePage(); });
+    // A scroll cue: bring the next row into view on the path the first time it's below the fold.
   }
 
-  function stageBlock(u, done, next, p) {
+  /** The habit card: streak, today's goal and the week. */
+  function todayCard() {
+    const s = H.streak(), t = H.todayXP(), g = H.goal();
+    const pct = Math.min(1, t / g);
+    const goalName = (H.GOALS.find((x) => x.xp === g) || { name: "Custom" }).name;
+    const msg = t >= g ? "Goal met. Sampai besok! Anything more is a bonus."
+      : H.atRisk() ? `Do one lesson to keep your ${s}-day streak.`
+      : s ? `${g - t} XP to go today.` : "Finish a lesson to start a streak.";
+    const R = 30, CIRC = 2 * Math.PI * R;
+    return `<section class="card today${t >= g ? " met" : ""}${H.atRisk() ? " risk" : ""}">
+      <div class="ring" role="img" aria-label="${t} of ${g} XP today">
+        <svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R}" class="bg"/><circle cx="36" cy="36" r="${R}" class="fg" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC * (1 - pct)}"/></svg>
+        <span><b>${t}</b><small>/${g} XP</small></span></div>
+      <div class="today-mid">
+        <div class="streak"><span class="flame${s ? "" : " off"}">🔥</span><b>${s}</b><span>day${s === 1 ? "" : "s"}</span>
+          ${H.freezes() ? `<span class="freeze" title="Streak freezes: each covers one missed day">🧊×${H.freezes()}</span>` : ""}</div>
+        <p>${msg}</p>
+        <div class="week" title="This week: ${H.week().reduce((n, d) => n + d.xp, 0)} XP">${H.week().map((d) => `<span class="${d.xp ? "on" : d.frozen ? "ice" : ""}${d.isToday ? " now" : ""}" title="${d.key}: ${d.xp} XP"><i></i>${d.label}</span>`).join("")}</div>
+      </div>
+      <button class="goal-btn" id="goal-btn" aria-expanded="false">Goal: ${goalName} ▾</button>
+      <div class="goal-pick" id="goal-pick" hidden>${H.GOALS.map((x) => `<button data-goal="${x.xp}" class="${x.xp === g ? "on" : ""}"><b>${x.name} · ${x.xp} XP</b><small>${x.note}</small></button>`).join("")}</div>
+    </section>`;
+  }
+
+  function levelChip(xp) {
+    const L = H.level(xp);
+    return `<span class="lvl" title="${L.toNext} XP to level ${L.n + 1}"><b>Lv ${L.n}</b><i><u style="width:${Math.round((L.into / L.span) * 100)}%"></u></i><small>${xp} XP</small></span>`;
+  }
+
+  /** "Up next": where you left off, or the next lesson or chat on the path. */
+  function heroCard() {
+    const r = H.resume();
+    const p = progress();
+    let it = null, kicker = "", extra = "";
+    if (r && !p.done.includes(r.id)) {
+      const l = allLessons().find((x) => x.id === r.id);
+      if (l && stageOpen(l.unit.number, new Set(p.done))) {
+        it = { type: "lesson", id: l.id, title: l.title, subtitle: l.subtitle, unit: l.unit };
+        kicker = "Pick up where you left off";
+        extra = `<div class="mini-track"><i style="width:${Math.round((r.index / l.steps.length) * 100)}%"></i></div>`;
+      }
+    }
+    if (!it) { it = nextItem(); kicker = it ? (it.type === "chat" ? `Stage ${it.unit.number} finale · chat` : `Up next · Stage ${it.unit.number}`) : ""; }
+    if (!it) return `<section class="card app-cta kawung" style="background-color:var(--sawah)"><div><p>Every stage done</p><b style="font-size:24px">Luar biasa!</b><p>Keep the words fresh with a review, or replay a chat.</p></div></section>`;
+    const face = it.type === "chat" ? `<img class="up-face" src="${faceFor(it.scene.character)}" alt="" onerror="this.remove()">` : "";
+    return `<a class="card app-cta kawung up-next" style="background-color:${accent(it.unit.accent)};text-decoration:none" href="${itemHref(it)}">
+        ${face}<div><p>${kicker}</p><b style="font-size:24px">${esc(it.title)}</b><p>${esc(it.subtitle)}</p>${extra}</div>
+        <span class="btn small" style="margin-left:auto">${r && kicker.startsWith("Pick") ? `Resume ${ICON.play}` : it.type === "chat" ? `Chat ${ICON.play}` : `Start ${ICON.play}`}</span></a>`;
+  }
+
+  /** One stage on the path. The stage you're in stays unfolded; finished and locked ones fold to a single line. */
+  function stageBlock(u, done, p, next, dueBy) {
     const open = stageOpen(u.number, done);
     const finished = stageDone(u, done);
     const count = u.lessons.filter((l) => done.has(l.id)).length;
-    const chats = (STAGE_CHATS[u.number] || []).map((id) => C.scenes.find((s) => s.id === id)).filter(Boolean);
+    const chats = chatsOf(u);
     const tint = accent(u.accent);
-    return `<section class="stage-block${open ? "" : " shut"}${finished ? " finished" : ""}">
-      <div class="unit-head"><span class="unit-badge" style="background:${open ? tint : "#B9AE9C"}">${finished ? "✓" : u.number}</span>
-        <div><small style="color:${tint};font-weight:800">STAGE ${u.number}</small><b>${esc(u.indoTitle)}</b><span>${esc(u.title)}</span></div>
-        <span class="count" style="color:${open ? tint : "var(--ink-soft)"}">${open ? `${count}/${u.lessons.length}` : "🔒"}</span></div>
+    const best = stageStars()[u.number] || 0;
+    const dueHereTotal = u.lessons.reduce((n, l) => n + (dueBy[l.id] || 0), 0);
+    const remembered = store.get("folds", {})[u.number];
+    const unfolded = remembered !== undefined ? remembered : (next && next.unit.number === u.number) || (open && !finished);
+    const status = !open ? "🔒" : finished ? `${best ? `<span class="stars-mini">${stars(best)}</span>` : ""}✓ ${count}/${u.lessons.length}` : `${count}/${u.lessons.length}`;
+    return `<details class="stage-block${open ? "" : " shut"}${finished ? " finished" : ""}" id="stage-${u.number}" data-stage="${u.number}"${unfolded ? " open" : ""}>
+      <summary class="unit-head"><span class="unit-badge" style="background:${open ? tint : "#B9AE9C"}">${finished ? "✓" : u.number}</span>
+        <div><small style="color:${tint};font-weight:800">STAGE ${u.number}${dueHereTotal && finished ? ` · <span class="due-chip">${dueHereTotal} due</span>` : ""}</small><b>${esc(u.indoTitle)}</b><span>${esc(u.title)}</span></div>
+        <span class="count" style="color:${open ? tint : "var(--ink-soft)"}">${status}</span><span class="chev" aria-hidden="true">▾</span></summary>
+      <div class="stage-body">
       ${open ? "" : `<div class="card shut-note"><span>Finish Stage ${u.number - 1} to open this one.</span>
         <button class="btn ghost small" data-skip="${u.number}">Skip ahead</button><span class="skip-confirm" hidden>Already know the earlier stages? Tap again to open Stage ${u.number}.</span></div>`}
       <div class="card rows">${u.lessons.map((l) => {
         const isDone = done.has(l.id), isNext = next && next.id === l.id;
-        const dot = `<span class="dot${isDone ? " done" : ""}" style="${isDone ? `background:${tint}` : isNext ? `background:${tint}22;color:${tint}` : ""}">${isDone ? "✓" : isNext ? "▶" : open ? "•" : "🔒"}</span>`;
+        const dueHere = isDone ? (dueBy[l.id] || 0) : 0;
+        const fading = dueHere > 0;
+        const dot = `<span class="dot${isDone ? " done" : ""}" style="${isDone ? `background:${fading ? "#C9A86A" : tint}` : isNext ? `background:${tint}22;color:${tint}` : ""}">${isDone ? ICON.check : isNext ? ICON.play : open ? `<small class="num">${esc(l.id)}</small>` : "🔒"}</span>`;
+        const tail = isNext ? `<span class="tail" style="color:${tint}">next</span>` : fading ? `<span class="tail fade" title="Answers from this lesson are due in your review">${ICON.review} ${dueHere} due</span>` : "";
         return open
-          ? `<a class="row" href="#/lesson/${l.id}">${dot}<span><b>${esc(l.title)}</b><small>${esc(l.subtitle)}</small></span>${isNext ? `<span class="tail" style="color:${tint}">next</span>` : ""}</a>`
+          ? `<a class="row${isNext ? " is-next" : ""}" href="#/lesson/${l.id}">${dot}<span><b>${esc(l.title)}</b><small>${esc(l.subtitle)}</small></span>${tail}</a>`
           : `<div class="row" aria-disabled="true">${dot}<span><b>${esc(l.title)}</b><small>${esc(l.subtitle)}</small></span></div>`;
+      }).join("")}${finished ? `<a class="row challenge" href="#/lesson/stage-${u.number}"><span class="dot" style="background:${tint}1f;color:${tint}">🏅</span><span><b>Stage challenge</b><small>10 questions from this stage${best < 3 ? " · aim for three stars" : ""}</small></span><span class="tail stars-tail" style="color:${best ? "var(--kunyit)" : "var(--ink-soft)"}">${stars(best)}</span></a>` : ""}</div>
+      ${chats.length ? `<div class="chats stage-chats">${chats.map((s) => chatCard(s, open, p, next && next.id === s.id)).join("")}</div>` : ""}
+      </div>
+    </details>`;
+  }
+
+  function chatCard(s, open, p, isNext) {
+    const inner = `${artImg(s)}
+      ${open ? (p.chats.includes(s.id) ? `<span class="lock" style="color:${chatStars()[s.id] ? "var(--kunyit)" : "var(--benar)"}">${chatStars()[s.id] ? stars(chatStars()[s.id]) : "✓ Done"}</span>` : `<span class="lock" style="color:var(--laut)">${isNext ? "Up next · Chat" : "Chat"}</span>`) : '<span class="lock">🔒 Opens with this stage</span>'}
+      <div class="meta"><img src="${faceFor(s.character)}" alt="" onerror="this.style.visibility='hidden'">
+        <div><b>${esc(s.title)}</b><span>${esc(s.characterName)} · ${esc(s.titleEn)}</span></div></div>`;
+    return open ? `<a class="card chat-card${isNext ? " is-next" : ""}" href="#/chat/${s.id}">${inner}</a>` : `<div class="card chat-card locked" aria-disabled="true">${inner}</div>`;
+  }
+
+  // ---------- chats up front: the showcase, the feature grid and the Chats page ----------
+  /** Every chat in path order, with its stage, lock state and stars. */
+  function chatList() {
+    const p = progress();
+    const done = new Set(p.done);
+    return C.units.flatMap((u) => chatsOf(u).map((s) => ({
+      scene: s, stage: u.number, open: stageOpen(u.number, done), done: p.chats.includes(s.id), stars: chatStars()[s.id] || 0,
+    })));
+  }
+  /** The chat to suggest: the first open one not done yet, else one short of three stars, else the first. */
+  function featuredChat() {
+    const list = chatList();
+    return list.find((c) => c.open && !c.done) || list.find((c) => c.open && c.stars < 3) || list.find((c) => c.open) || list[0];
+  }
+  /** The first line of a chat and two of the replies you'd choose from, for the preview. */
+  function chatPreview(scene) {
+    const node = scene.nodes.find((n) => n.id === scene.entry) || scene.nodes[0];
+    const good = node.replies.find((r) => r.grade === "natural");
+    const other = node.replies.find((r) => r.grade === "missed" || r.grade === "off") || node.replies.find((r) => r !== good);
+    return { them: fill(node.them.text), gloss: fill(node.them.gloss), replies: [good, other].filter(Boolean).map((r) => fill(r.text)) };
+  }
+
+  function talkShowcase() {
+    const f = featuredChat();
+    if (!f) return "";
+    const s = f.scene;
+    const pv = chatPreview(s);
+    const list = chatList();
+    const doneCount = list.filter((c) => c.done).length;
+    const cta = !f.open ? `Opens at Stage ${f.stage}` : f.done ? (f.stars < 3 ? `Play again for ${stars(3)}` : "Chat again") : `Start the chat`;
+    return `<section class="card talk-hero">
+      <div class="talk-head">
+        <span class="kicker">${ICON.chat} Ngobrol · real conversations</span>
+        <h2>Talk with your neighbours</h2>
+        <p>They speak, you choose what to say, and they answer back. Wrong turns get a friendly hint.</p>
+      </div>
+      <div class="talk-feature">
+        <a class="talk-scene" href="#/chat/${s.id}" aria-label="${esc(s.titleEn)}">
+          ${artImg(s, "talk-art")}
+          <span class="nameplate"><img src="${faceFor(s.character)}" alt=""><span>${esc(s.characterName)}<small>${esc(s.characterRole)}</small></span></span>
+        </a>
+        <div class="talk-preview">
+          <small class="talk-where">${esc(s.titleEn)}${f.done ? ` · ${stars(f.stars)}` : ""}</small>
+          <div class="pv-them"><b>${esc(pv.them)}</b><span>${esc(pv.gloss)}</span></div>
+          <div class="pv-label">You pick:</div>
+          ${pv.replies.map((r, i) => `<div class="pv-reply${i === 0 ? " good" : ""}">${esc(r)}</div>`).join("")}
+          <a class="btn talk-go" href="#/chat/${s.id}" style="--btn:${accent(s.accent)}">${cta} ${ICON.play}</a>
+        </div>
+      </div>
+      <div class="talk-strip" role="list">${list.map((c) => {
+        const inner = `<img src="${faceFor(c.scene.character)}" alt=""><b>${esc(c.scene.characterName)}</b><small>${c.open ? (c.done ? `<span class="st">${stars(c.stars)}</span>` : esc(c.scene.titleEn)) : `🔒 Stage ${c.stage}`}</small>`;
+        return c.open ? `<a role="listitem" class="nb${c.done ? " done" : ""}${c.scene.id === s.id ? " on" : ""}" href="#/chat/${c.scene.id}">${inner}</a>`
+          : `<span role="listitem" class="nb locked" title="Opens with Stage ${c.stage}">${inner}</span>`;
       }).join("")}</div>
-      ${chats.length ? `<div class="chats stage-chats">${chats.map((s) => chatCard(s, open, p)).join("")}</div>` : ""}
+      <a class="talk-all" href="#/chats">All ${list.length} chats · ${doneCount} done ${ICON.arrow}</a>
     </section>`;
   }
 
-  function chatCard(s, open, p) {
-    const inner = `<img class="art" src="${artFor(s)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      ${open ? (p.chats.includes(s.id) ? '<span class="lock" style="color:var(--benar)">✓ Done</span>' : '<span class="lock" style="color:var(--laut)">Chat</span>') : '<span class="lock">🔒 Opens with this stage</span>'}
-      <div class="meta"><img src="${faceFor(s.character)}" alt="" onerror="this.style.visibility='hidden'">
-        <div><b>${esc(s.title)}</b><span>${esc(s.characterName)} · ${esc(s.titleEn)}</span></div></div>`;
-    return open ? `<a class="card chat-card" href="#/chat/${s.id}">${inner}</a>` : `<div class="card chat-card locked" aria-disabled="true">${inner}</div>`;
+  function featureGrid() {
+    const p = progress();
+    const due = reviewCards(true).length;
+    const phrases = C.phrasebook.reduce((n, c) => n + c.phrases.length, 0);
+    const patterns = C.units.reduce((n, u) => n + u.lessons.reduce((m, l) => m + l.steps.filter((s) => s.kind === "learn").length, 0), 0);
+    const tiles = [
+      { href: "#/chats", icon: ICON.chat, tint: "laut", name: "Chats", note: `${p.chats.length}/${C.scenes.length} neighbours` },
+      { scroll: "path", icon: ICON.book, tint: "sambal", name: "Lessons", note: `${p.done.length}/${allLessons().length} done` },
+      { href: "#/lesson/review", icon: ICON.review, tint: "kunyit", name: "Review", note: due ? `${due} due today` : "Keep it fresh", off: !p.done.length },
+      { href: "#/phrases", icon: ICON.quote, tint: "jambu", name: "Phrases", note: `${phrases} ready to use` },
+      { href: "#/words", icon: ICON.cards, tint: "sawah", name: "Words", note: `${knownWords().size} you know` },
+      { href: "#/patterns", icon: ICON.grid, tint: "indigo", name: "Patterns", note: `${patterns} grammar tricks` },
+    ];
+    return `<section class="sect features"><h2>Everything in Learn Bahasa</h2><div class="feat-grid">${tiles.map((t) => {
+      const inner = `<span class="fi" style="color:${accent(t.tint)};background:color-mix(in srgb, ${accent(t.tint)} 13%, transparent)">${t.icon}</span><b>${t.name}</b><small>${t.note}</small>`;
+      if (t.off) return `<span class="feat off">${inner}</span>`;
+      return t.scroll ? `<button class="feat" data-scroll="${t.scroll}">${inner}</button>` : `<a class="feat" href="${t.href}">${inner}</a>`;
+    }).join("")}</div></section>`;
   }
 
-  // A review built from graded steps of lessons the learner has finished.
+  function chatsPage() {
+    document.title = "Chats · Learn Bahasa";
+    const list = chatList();
+    const open = list.filter((c) => c.open), shut = list.filter((c) => !c.open);
+    const p = progress();
+    view.innerHTML = `<div class="hello"><img src="${faceFor("putu")}" alt=""><div><h1>Ngobrol</h1><p>Chat with the neighbours you'll really meet in Bali. ${open.length} open, ${list.filter((c) => c.done).length} done.</p></div></div>
+      <div class="stack">
+        <section class="sect"><h2>Ready to chat</h2><div class="chats all-chats">${open.map((c) => chatCard(c.scene, true, p, false)).join("")}</div></section>
+        ${shut.length ? `<section class="sect"><h2>Coming up</h2><p class="note">Each opens with the stage that teaches its words.</p>
+          <div class="chats all-chats">${shut.map((c) => chatCard(c.scene, false, p, false).replace("🔒 Opens with this stage", `🔒 Stage ${c.stage}`)).join("")}</div></section>` : ""}
+      </div>`;
+  }
+
+  function badgeShelf() {
+    const have = H.badges();
+    const got = H.BADGES.filter((b) => have[b.id]);
+    const next = H.BADGES.filter((b) => !have[b.id]).slice(0, Math.max(3, 6 - got.length));
+    return `<section class="sect"><h2>Badges <small style="color:var(--ink-soft);font-size:15px">${got.length}/${H.BADGES.length}</small></h2>
+      <div class="badges">${[...got, ...next].map((b) => `<div class="badge${have[b.id] ? "" : " locked"}" title="${esc(b.how)}"><span>${b.icon}</span><b>${esc(b.name)}</b><small>${esc(b.how)}</small></div>`).join("")}</div></section>`;
+  }
+
+  // ---------- review: spaced repetition over every graded step ----------
+  const stepByKey = (key) => {
+    const [lid, idx] = key.split("#");
+    const l = allLessons().find((x) => x.id === lid);
+    const s = l && l.steps[+idx];
+    return s && s.kind !== "learn" ? { ...s, from: l, srsKey: key } : null;
+  };
+  /** Due cards first; without any due, a mix from finished lessons. */
+  function reviewCards(dueOnly) {
+    const done = new Set(progress().done);
+    const due = H.due().map((c) => stepByKey(c.key)).filter((s) => s && done.has(s.from.id));
+    if (dueOnly) return due;
+    const picks = due.slice(0, 10);
+    if (picks.length < 8) {
+      const have = new Set(picks.map((s) => s.srsKey));
+      const pool = allLessons().filter((l) => done.has(l.id))
+        .flatMap((l) => l.steps.map((s, i) => (s.kind !== "learn" ? { ...s, from: l, srsKey: `${l.id}#${i}` } : null)).filter(Boolean))
+        .filter((s) => !have.has(s.srsKey));
+      picks.push(...shuffle(pool).slice(0, 8 - picks.length));
+    }
+    return shuffle(picks);
+  }
+  // ---------- stage challenge: ten questions from one finished stage, for up to three stars ----------
+  const stars = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+  const stageStars = () => store.get("stageStars", {});
+  const chatStars = () => store.get("chatStars", {});
+  function stageChallenge(n) {
+    const unit = C.units.find((u) => u.number === n);
+    if (!unit) return null;
+    const pool = unit.lessons.flatMap((l) => l.steps.map((s, i) => (s.kind !== "learn" ? { ...s, from: { ...l, unit }, srsKey: `${l.id}#${i}` } : null)).filter(Boolean));
+    return { id: `stage-${n}`, title: `Stage ${n} challenge`, subtitle: unit.indoTitle, steps: shuffle(pool).slice(0, 10), unit, review: true, challenge: n };
+  }
+  const starsFor = (acc) => (acc >= 0.95 ? 3 : acc >= 0.8 ? 2 : acc >= 0.6 ? 1 : 0);
+
   function reviewLesson() {
     const done = new Set(progress().done);
-    const pool = allLessons().filter((l) => done.has(l.id)).flatMap((l) => l.steps.filter((s) => s.kind !== "learn").map((s) => ({ ...s, from: l })));
-    const picks = shuffle(pool).slice(0, 8);
     const unit = currentStage(done);
-    return { id: "review", title: "Quick review", subtitle: "From lessons you've done", steps: picks, unit, review: true };
+    return { id: "review", title: "Review", subtitle: "Answers that are about to slip", steps: reviewCards(false), unit, review: true };
   }
 
   const COUNTRIES = [["Australia", "Australia"], ["Canada", "Kanada"], ["United States", "Amerika"], ["United Kingdom", "Inggris"],
@@ -292,15 +571,23 @@
 
   // ---------- lesson player ----------
   function lessonPage(id) {
-    const lesson = id === "review" ? reviewLesson() : allLessons().find((l) => l.id === id);
-    if (!lesson || !lesson.steps.length || (!lesson.review && !stageOpen(lesson.unit.number, new Set(progress().done)))) { location.hash = "#/"; return; }
+    const doneNow = new Set(progress().done);
+    const lesson = id === "review" ? reviewLesson()
+      : /^stage-\d+$/.test(id) ? stageChallenge(+id.slice(6))
+      : allLessons().find((l) => l.id === id);
+    if (!lesson || !lesson.steps.length
+      || (!lesson.review && !stageOpen(lesson.unit.number, doneNow))
+      || (lesson.challenge && !stageDone(lesson.unit, doneNow))) { location.hash = "#/"; return; }
     document.title = `${lesson.title} · Learn Bahasa`;
     const unit = lesson.unit;
     const tint = accent(unit.accent);
     const queue = lesson.steps.map((s, i) => ({ ...s, key: i }));
-    const graded = queue.filter((s) => s.kind !== "learn").length;
+    // Pick up where the learner left off in this lesson (never in a review, which is new each time).
+    const saved = !lesson.review && H.resume();
+    const startAt = saved && saved.id === lesson.id ? Math.max(0, Math.min(saved.index, queue.length - 1)) : 0;
+    const graded = queue.slice(startAt).filter((s) => s.kind !== "learn").length;
     const requeued = new Set();
-    let index = 0, right = 0, firstTry = 0;
+    let index = startAt, right = 0, firstTry = 0;
 
     view.innerHTML = `<div class="player">
       <div class="bar"><a class="x" href="#/" aria-label="Close">✕</a><div class="track"><i id="fill" style="background:${tint}"></i></div><span class="num" id="num" style="color:${tint}"></span></div>
@@ -319,6 +606,7 @@
     function render() {
       progressBar();
       if (index >= queue.length) return finish();
+      if (!lesson.review && index > 0 && index < lesson.steps.length) H.setResume({ id: lesson.id, index });
       const s = queue[index];
       const again = requeued.has(s.key) && s.again ? "One more go. " : "";
       if (s.kind === "learn") {
@@ -327,7 +615,7 @@
           ${s.pattern ? `<div class="card chipline">${s.pattern.map((c) => `<span class="chip"><b style="color:${roleColor(c.role)};border-color:${roleColor(c.role)}33;background:${roleColor(c.role)}12">${esc(c.text)}</b><small style="color:${roleColor(c.role)}">${ROLE_LABEL[c.role]}</small></span>`).join("")}</div>` : ""}
           ${s.examples && s.examples.length ? `<div class="card examples">${s.examples.map((e) => `<div class="ex"><div><b>${words(e.indo)}</b><span>${esc(e.en)}</span>${e.note ? `<em>${esc(e.note)}</em>` : ""}</div>${sayButton(e.indo.replace(/ · .*/, ""))}</div>`).join("")}</div>` : ""}
         </div>`;
-        foot.innerHTML = `<button class="btn block" id="go" style="background:${tint}">Lanjut</button>`;
+        foot.innerHTML = `<button class="btn block" id="go" style="--btn:${tint}">Lanjut</button>`;
         document.getElementById("go").onclick = () => { index++; render(); };
         return;
       }
@@ -339,7 +627,7 @@
       if (!s.shuffled) s.shuffled = shuffle(s.options);
       const isHear = s.kind === "hear";
       stage.innerHTML = `<div class="stage">${tutor(again + (isHear ? "Listen closely 👂" : "Which one sounds right?"))}
-        ${isHear ? `<div class="hear-center"><button class="say big" data-say="${esc(s.say)}" aria-label="Play">🔊</button><button class="say bigslow" data-say="${esc(s.say)}" data-slow="1" aria-label="Play slowly">🐢</button></div><div class="reveal" id="reveal"></div><h2 style="font-size:20px">What did you hear?</h2>`
+        ${isHear ? `<div class="hear-center"><button class="say big" data-say="${esc(s.say)}" aria-label="Play">${ICON.speaker}</button><button class="say bigslow" data-say="${esc(s.say)}" data-slow="1" aria-label="Play slowly">${ICON.slow}</button></div><div class="reveal" id="reveal"></div><h2 style="font-size:20px">What did you hear?</h2>`
           : `<h2>${esc(s.prompt)}</h2>${s.say ? `<div class="card examples"><div class="ex"><div><b>${words(s.say)}</b></div>${sayButton(s.say)}</div></div>` : ""}`}
         <div class="opts">${s.shuffled.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join("")}</div></div>`;
       let picked = null;
@@ -393,7 +681,9 @@
     }
 
     function feedback(s, ok, answer) {
-      if (ok) { right++; if (!requeued.has(s.key)) firstTry++; } else if (!requeued.has(s.key)) { requeued.add(s.key); queue.push({ ...s, again: true }); }
+      const first = !requeued.has(s.key);
+      if (first) H.grade(lesson.review ? s.srsKey : `${lesson.id}#${s.key}`, ok);
+      if (ok) { right++; if (first) firstTry++; } else if (first) { requeued.add(s.key); queue.push({ ...s, again: true }); }
       foot.innerHTML = `<div class="feedback ${ok ? "ok" : "no"}"><b>${ok ? "Benar! ✓" : "Belum tepat"}</b>
         ${ok ? "" : `<p><strong>${esc(answer)}</strong></p>`}<p>${esc(s.why)}</p></div>
         <button class="btn block ${ok ? "green" : "red"}" id="next">Lanjut</button>`;
@@ -404,28 +694,62 @@
 
     function finish() {
       const accuracy = graded ? firstTry / graded : 1;
-      const xp = 10 + Math.round(accuracy * 10);
+      const won = lesson.challenge ? starsFor(accuracy) : 0;
+      const bestBefore = lesson.challenge ? (stageStars()[lesson.challenge] || 0) : 0;
+      if (lesson.challenge && won > bestBefore) store.set("stageStars", { ...stageStars(), [lesson.challenge]: won });
+      const xp = lesson.challenge ? 10 + won * 5 : lesson.review ? 8 + Math.round(accuracy * 7) : 10 + Math.round(accuracy * 10);
       const p = progress();
       const before = new Set(p.done);
       if (!lesson.review && !before.has(lesson.id)) p.done.push(lesson.id);
       p.xp += xp;
       store.set("progress", p);
+      if (!lesson.review) H.clearResume();
+      if (lesson.review && !lesson.challenge) H.bump("reviews");
+      if (graded >= 3 && accuracy === 1) H.bump("perfect");
+      const day = H.award(xp);
       const after = new Set(p.done);
       const finishedStage = !lesson.review && !stageDone(unit, before) && stageDone(unit, after);
       const opened = finishedStage ? C.units.find((u) => u.number === unit.number + 1) : null;
-      const next = nextLesson();
+      const fresh = H.checkBadges(snapshot());
+      const next = nextItem(lesson.review ? null : lesson.id);
+      const title = lesson.challenge ? (won ? `<span class="big-stars">${stars(won)}</span>` : "Almost!")
+        : finishedStage ? `Stage ${unit.number} done!` : lesson.review ? "Fresh again!" : accuracy === 1 && graded >= 3 ? "Sempurna!" : "Bagus sekali!";
+      const line = lesson.challenge ? (won === 3 ? `Three stars on ${esc(unit.indoTitle)}. Juara!` : won > bestBefore ? `New best on ${esc(unit.indoTitle)}. ${won < 3 ? "Go again for three stars?" : ""}` : `Your best is ${stars(Math.max(won, bestBefore))}. ${won < 3 ? "Get 95% for three stars." : ""}`)
+        : finishedStage ? (opened ? `Stage ${opened.number}, ${esc(opened.indoTitle)}, is open now.` : snapshot().allStages ? "You've finished every stage. Luar biasa!" : "That's the last stage. A few earlier lessons are still waiting for you.")
+        : lesson.review ? `${H.due().length ? `${H.due().length} more due. Come back later for those.` : "Nothing else is due. Your answers will come back right before you'd forget them."}`
+        : `${esc(lesson.title)} done.`;
       stage.innerHTML = `<div class="stage done"><img src="${faceFor("kak-dewi")}" alt="" style="width:110px;height:110px">
-        <h2>${finishedStage ? `Stage ${unit.number} done!` : "Bagus sekali!"}</h2>
-        <p class="body">${finishedStage ? (opened ? `Stage ${opened.number}, ${esc(opened.indoTitle)}, is open now.` : "You've finished every stage. Luar biasa!") : `${esc(lesson.title)} done.`}</p>
-        <div class="stats"><div><b>+${xp}</b><span>XP</span></div><div><b>${Math.round(accuracy * 100)}%</b><span>first try</span></div></div></div>`;
-      foot.innerHTML = next ? `<a class="btn block" href="#/lesson/${next.id}">Next: ${esc(next.title)}</a><a class="btn ghost block" href="#/">Back to Learn</a>`
-        : `<a class="btn block" href="#/">Back to Learn</a>`;
+        <h2>${title}</h2>
+        <p class="body">${line}</p>
+        <div class="stats"><div><b>+${xp}</b><span>XP</span></div><div><b>${Math.round(accuracy * 100)}%</b><span>first try</span></div><div><b>🔥 ${day.streak}</b><span>day streak</span></div></div>
+        ${dayReport(day)}
+        ${fresh.map(badgeToast).join("")}
+      </div>`;
+      const retry = lesson.challenge && won < 3 ? `<a class="btn ghost block" href="#/lesson/${lesson.id}" onclick="setTimeout(()=>location.reload(),0)">Try again for ${stars(3)}</a>` : "";
+      foot.innerHTML = (retry && !next ? retry : "") + (next ? `<a class="btn block" href="${itemHref(next)}" id="continue">${next.type === "chat" ? `Chat with ${esc(next.scene.characterName)} ${ICON.arrow}` : `Next: ${esc(next.title)} ${ICON.arrow}`}</a>${retry}<a class="btn ghost block" href="#/">Back to Learn</a>`
+        : `<a class="btn block" href="#/">Back to Learn</a>`);
+      foot.classList.add("still");
+      const go = document.getElementById("continue"); if (go) go.focus();
       confetti();
-      speak("Bagus sekali!");
+      speak(lesson.review ? "Bagus!" : "Bagus sekali!");
     }
 
     render();
   }
+
+  /** Streak and daily-goal news after a lesson or chat. */
+  function dayReport(day) {
+    const pct = Math.min(100, Math.round((day.todayXP / day.goal) * 100));
+    const notes = [];
+    if (day.usedFreeze) notes.push("🧊 A streak freeze covered yesterday. Your streak is safe.");
+    if (day.earnedFreeze) notes.push("🧊 You earned a streak freeze. It covers a day you miss.");
+    if (day.streakUp && day.streak > 1) notes.push(`🔥 Day ${day.streak} in a row!`);
+    else if (day.streakUp) notes.push("🔥 Streak started. Come back tomorrow to make it two.");
+    if (day.goalJustMet) notes.push("🎉 Daily goal met!");
+    return `<div class="day-report"><div class="goal-line"><span>Today</span><div class="track"><i style="width:${pct}%;background:${day.goalMet ? "var(--benar)" : "var(--kunyit)"}"></i></div><b>${day.todayXP}/${day.goal} XP</b></div>
+      ${notes.map((n) => `<p>${n}</p>`).join("")}</div>`;
+  }
+  const badgeToast = (b) => `<div class="badge-new"><span>${b.icon}</span><div><small>New badge</small><b>${esc(b.name)}</b><em>${esc(b.how)}</em></div></div>`;
 
   function confetti() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -452,14 +776,14 @@
     const tint = accent(scene.accent);
     const nodes = Object.fromEntries(scene.nodes.map((n) => [n.id, n]));
     const flags = new Set();
-    let alive = true;
+    let alive = true, misses = 0;
     cleanup = () => { alive = false; };
     const wait = (s) => sleep(s * 1000 * PACE[pace()].pause);
 
     view.innerHTML = `<div class="player chat">
       <div class="bar"><a class="x" href="#/" aria-label="Close">✕</a><div style="flex:1"></div>
         <label class="pace" for="pace">Speed <select id="pace"><option value="relaxed">🐢 Relaxed</option><option value="normal">Normal</option><option value="local">🐇 Like a local</option></select></label></div>
-      <div class="chat-top"><img class="art" src="${artFor(scene)}" alt="">
+      <div class="chat-top">${artImg(scene)}
         <div class="nameplate"><img src="${faceFor(scene.character)}" alt=""><span>${esc(scene.characterName)}<small id="status">${esc(scene.characterRole)}</small></span></div></div>
       <div class="goals" id="goals"></div>
       <div class="log" id="log"></div>
@@ -521,6 +845,7 @@
           if (o.next) present(o.next); else end();
         } else {
           ruled.add(o);
+          misses++;
           b.disabled = true; b.classList.add("wrong", "shake");
           add(esc(said), "msg me missed");
           await wait(0.5);
@@ -532,13 +857,30 @@
 
     function end() {
       const reached = scene.goals.filter((g) => !g.optional).every((g) => flags.has(g.id));
+      const won = !reached ? 1 : misses === 0 ? 3 : misses <= 2 ? 2 : 1;
+      const prevStars = chatStars()[scene.id] || 0;
+      if (won > prevStars) store.set("chatStars", { ...chatStars(), [scene.id]: won });
       const p = progress();
-      if (!p.chats.includes(scene.id)) { p.chats.push(scene.id); p.xp += 20; store.set("progress", p); }
-      foot.innerHTML = `<div class="card" style="padding:18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">
-        <img src="${faceFor(scene.character)}" alt="" style="width:80px;height:80px"><b style="font-size:22px">${reached ? "Berhasil! You did it." : "Nice chat!"}</b>
+      const firstTime = !p.chats.includes(scene.id);
+      const xp = firstTime ? 20 : 5;
+      if (firstTime) p.chats.push(scene.id);
+      p.xp += xp;
+      store.set("progress", p);
+      const day = H.award(xp);
+      const fresh = H.checkBadges(snapshot());
+      const next = nextItem(scene.id);
+      foot.innerHTML = `<div class="card chat-end">
+        <img src="${faceFor(scene.character)}" alt="" onerror="this.remove()" style="width:80px;height:80px"><b style="font-size:22px">${reached ? "Berhasil! You did it." : "Nice chat!"}</b>
         <p style="color:var(--ink-soft)">${esc(scene.goalSummary)}</p>
         ${scene.culture && scene.culture[0] ? `<p class="voice-note">💡 ${esc(scene.culture[0])}</p>` : ""}
-        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn small" href="#/chat/${scene.id}" onclick="setTimeout(()=>location.reload(),0)">Play again</a><a class="btn small" href="#/" style="background:var(--ink);box-shadow:0 3px 0 #000">Back to Learn</a></div></div>`;
+        <p class="big-stars" aria-label="${won} of 3 stars">${stars(won)}</p>
+        <p style="color:var(--ink-soft);font-size:14px;margin-top:-6px">${won === 3 ? "No wrong turns. Pas sekali!" : `${misses} wrong turn${misses === 1 ? "" : "s"}. Replay with none for three stars.`}${won > prevStars && prevStars ? " New best!" : ""}</p>
+        <div class="stats"><div><b>+${xp}</b><span>XP${firstTime ? "" : " · replay"}</span></div><div><b>🔥 ${day.streak}</b><span>day streak</span></div></div>
+        ${dayReport(day)}
+        ${fresh.map(badgeToast).join("")}
+        <div class="chat-end-btns">${next ? `<a class="btn" href="${itemHref(next)}">${next.type === "chat" ? `Next chat: ${esc(next.scene.characterName)} ${ICON.arrow}` : `Next: ${esc(next.title)} ${ICON.arrow}`}</a>` : ""}
+          <a class="btn ghost small" href="#/chat/${scene.id}" onclick="setTimeout(()=>location.reload(),0)">Play again</a><a class="btn ghost small" href="#/">Back to Learn</a></div></div>`;
+      foot.scrollIntoView({ behavior: "smooth", block: "end" });
       if (reached) confetti();
     }
 
@@ -572,6 +914,98 @@
     draw();
   }
 
+  // ---------- words you've met ----------
+  // Every Indonesian line in a finished lesson counts: each word we can look up is a word you've met.
+  function lessonLines(l) {
+    const out = [];
+    for (const s of l.steps) {
+      for (const e of s.examples || []) out.push({ indo: e.indo, en: e.en });
+      if (s.kind === "hear") out.push({ indo: s.say, en: s.answer });
+      if (s.kind === "arrange") out.push({ indo: s.answer, en: s.prompt });
+    }
+    return out;
+  }
+  let wordCache = null;
+  /** base word -> { word, meaning, role, note, lines: [{indo,en}], lessons: Set } over the given lessons. */
+  function wordsIn(lessons) {
+    const map = new Map();
+    for (const l of lessons) {
+      for (const line of lessonLines(l)) {
+        for (const tok of line.indo.split(/\s+/)) {
+          const bare = tok.replace(/[^A-Za-z\-]/g, "");
+          const r = bare && lookup(bare);
+          if (!r) continue;
+          const key = baseOf(bare.toLowerCase()) || bare.toLowerCase();
+          if (!map.has(key)) map.set(key, { word: key, meaning: (C.lexicon[key] || r).meaning, role: (C.lexicon[key] || r).role, note: (C.lexicon[key] || r).note, lines: [], lessons: new Set() });
+          const w = map.get(key);
+          if (w.lines.length < 3 && !w.lines.some((x) => x.indo === line.indo)) w.lines.push(line);
+          w.lessons.add(l.id);
+        }
+      }
+    }
+    return map;
+  }
+  function baseOf(w) {
+    if (C.lexicon[w]) return w;
+    for (const end of ["-nya", "-mu", "nya", "mu", "ku"]) if (w.endsWith(end) && w.length > end.length + 1 && C.lexicon[w.slice(0, -end.length)]) return w.slice(0, -end.length);
+    const parts = w.split("-");
+    if (parts.length === 2 && parts[0] === parts[1] && C.lexicon[parts[0]]) return parts[0];
+    return C.places[w] ? w : null;
+  }
+  function knownWords() {
+    const p = progress();
+    const key = p.done.slice().sort().join(",");
+    if (wordCache && wordCache.key === key) return wordCache.map;
+    const map = wordsIn(allLessons().filter((l) => p.done.includes(l.id)));
+    wordCache = { key, map };
+    return map;
+  }
+
+  /** One word a day: from words you've met once you know a few, otherwise from the first stages. */
+  function wordOfTheDay() {
+    let pool = [...knownWords().values()];
+    if (pool.length < 12) pool = [...wordsIn(allLessons().filter((l) => l.unit.number <= 2)).values()];
+    const basic = new Set(["saya", "aku", "kamu", "anda", "dia", "kita", "kami", "mereka", "ini", "itu", "yang", "ada", "dan", "dari", "tidak", "mau", "bisa", "sudah", "juga", "apa", "nama"]);
+    pool = pool.filter((w) => w.lines.length && w.word.length > 2 && !basic.has(w.word)).sort((a, b) => a.word.localeCompare(b.word));
+    if (!pool.length) return null;
+    let h = 0;
+    for (const ch of H.today()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return pool[h % pool.length];
+  }
+  function wordCard() {
+    const w = wordOfTheDay();
+    if (!w) return "";
+    const line = w.lines[0];
+    return `<section class="card wotd"><small>Kata hari ini · word of the day</small>
+      <div class="wotd-main"><b>${esc(w.word)}</b>${sayButton(w.word)}<span class="role" style="background:${roleColor(w.role)}">${ROLE_LABEL[w.role] || "word"}</span></div>
+      <p class="mean">${esc(w.meaning)}</p>
+      <div class="ex"><div><b>${words(line.indo)}</b><span>${esc(line.en)}</span></div>${sayButton(line.indo)}</div>
+      ${w.note && !normal(w.note).includes(normal(line.indo)) ? `<p class="tip">💡 ${esc(w.note)}</p>` : ""}</section>`;
+  }
+
+  function wordsPage() {
+    document.title = "Words · Learn Bahasa";
+    const map = knownWords();
+    const list = [...map.values()].sort((a, b) => a.word.localeCompare(b.word));
+    const total = Object.keys(C.lexicon).length;
+    view.innerHTML = `<div class="hello"><img src="${faceFor("kak-dewi")}" alt=""><div><h1>Kata</h1><p>${list.length ? `You've met ${list.length} words. Tap one to hear it.` : "Words from the lessons you finish collect here."}</p></div></div>
+      ${list.length ? `<input class="search" id="wq" type="search" placeholder="Search your words" aria-label="Search your words">
+      <div class="track big" style="margin:0 0 6px"><i style="width:${Math.round((list.length / total) * 100)}%;background:var(--sawah)"></i></div>
+      <p class="note" style="color:var(--ink-soft);font-size:14px;margin-bottom:16px">${list.length} of ${total} words in Learn Bahasa</p>
+      <div class="wordgrid" id="wg"></div>` : `<a class="btn" href="#/">Start a lesson</a>`}`;
+    const grid = document.getElementById("wg");
+    if (!grid) return;
+    const draw = () => {
+      const t = normal(document.getElementById("wq").value);
+      const shown = t ? list.filter((w) => normal(w.word + " " + w.meaning).includes(t)) : list;
+      grid.innerHTML = shown.map((w) => `<button class="wcard" data-word="${esc(w.word)}"><b>${esc(w.word)}</b><span>${esc(w.meaning)}</span><i style="background:${roleColor(w.role)}"></i></button>`).join("")
+        || `<p style="color:var(--ink-soft)">Nothing found.</p>`;
+    };
+    document.getElementById("wq").addEventListener("input", draw);
+    grid.addEventListener("click", (e) => { const b = e.target.closest(".wcard"); if (b) showWord(b.dataset.word); });
+    draw();
+  }
+
   // ---------- patterns ----------
   function patternsPage() {
     document.title = "Patterns · Learn Bahasa";
@@ -592,8 +1026,13 @@
       C = data;
       try { const r = await fetch("/audio/index.json", { cache: "no-cache" }); if (r.ok) audioIndex = await r.json(); } catch { /* no recordings yet */ }
       window.addEventListener("hashchange", route); route();
+      // Coming back to the tab (maybe on a new day): refresh the home page so streak and goal are current.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && (!location.hash || location.hash === "#/")) homePage();
+      });
       // After a sync brings in progress from the app, redraw the home page.
       window.addEventListener("lb:synced", () => { if (!location.hash || location.hash === "#/" ) homePage(); });
+      window.addEventListener("lb:auth", () => { if (!location.hash || location.hash === "#/" ) homePage(); });
     })
     .catch(() => { view.innerHTML = `<p style="padding:40px 0">Couldn't load the lessons. Check your connection and refresh.</p>`; });
 })();

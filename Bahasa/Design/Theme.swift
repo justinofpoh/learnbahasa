@@ -19,6 +19,7 @@ enum Theme {
     static let line = Color(hex: 0xE6DDCD)
 
     static let sambal = Color(hex: 0xD4512A)
+    static let sambalAction = Color(hex: 0xAB3A20)
     static let indigo = Color(hex: 0x2F3E6B)
     static let kunyit = Color(hex: 0xE3A126)
     static let sawah = Color(hex: 0x2E7D5B)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TalkView: View {
+    let isActive: Bool
     @EnvironmentObject private var progress: ProgressStore
     @EnvironmentObject private var events: EventRouter
     @EnvironmentObject private var purchases: PurchaseManager
@@ -46,7 +47,7 @@ struct TalkView: View {
                 CozySection("Your neighbours") {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 16) {
-                            ForEach(SceneLibrary.scenes) { scene in
+                            ForEach(Array(SceneLibrary.scenes.enumerated()), id: \.element.id) { index, scene in
                                 Button {
                                     Haptics.select()
                                     open(scene)
@@ -57,12 +58,16 @@ struct TalkView: View {
                                             .overlay(alignment: .bottomTrailing) {
                                                 if !Access.scene(scene.id, plan: purchases.plan) { PlusBadge(size: 22) }
                                             }
+                                            .bob(3, period: 2.4, phase: Double(index) * 0.8)
                                         Text(scene.character.name)
-                                            .font(.rounded(13, .bold))
+                                            .font(.rounded(13, .heavy))
                                             .foregroundStyle(Theme.ink)
                                         Text(scene.place)
-                                            .font(.ui(11, .medium))
+                                            .font(.rounded(11, .bold))
                                             .foregroundStyle(scene.color)
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 2)
+                                            .background(scene.color.opacity(0.12), in: Capsule())
                                     }
                                 }
                                 .buttonStyle(.squish)
@@ -74,7 +79,7 @@ struct TalkView: View {
                 }
 
                 LazyVStack(spacing: 18) {
-                    ForEach(SceneLibrary.scenes) { scene in
+                    ForEach(Array(SceneLibrary.scenes.enumerated()), id: \.element.id) { index, scene in
                         Button {
                             Haptics.select()
                             open(scene)
@@ -83,6 +88,7 @@ struct TalkView: View {
                                       locked: !Access.scene(scene.id, plan: purchases.plan))
                         }
                         .buttonStyle(.squish)
+                        .appearIn(min(index, 3), offset: 24)
                     }
                 }
             }
@@ -97,14 +103,11 @@ struct TalkView: View {
             LiveCardView(scene: scene)
                 .environmentObject(progress)
         }
-        .onAppear {
-            if let id = LaunchArgs.scene ?? LaunchArgs.scenario, let scene = SceneLibrary.resolve(id), openScene == nil {
-                open(scene, stage: LaunchArgs.stage)
-            }
-            present(events.scenarioID)
+        .onChange(of: isActive, initial: true) { _, _ in
+            presentRequestedScene()
         }
-        .onChange(of: events.scenarioID) { _, id in
-            present(id)
+        .onChange(of: events.sceneRequest) { _, _ in
+            presentRequestedScene()
         }
     }
 
@@ -123,23 +126,19 @@ struct TalkView: View {
 
     /// The Scene with the most Recall items due today.
     private var recallDue: (scene: RehearsalScene, count: Int)? {
-        let due = progress.rehearsal.due().filter { Access.scene($0.sceneID, plan: purchases.plan) }
-        let grouped = Dictionary(grouping: due, by: \.sceneID)
-        guard let best = grouped.max(by: { $0.value.count < $1.value.count }),
-              let scene = SceneLibrary.scene(best.key) else { return nil }
-        return (scene, due.count)
+        SceneLibrary.nextRecall(in: progress.rehearsal, plan: purchases.plan)
     }
 
-    private func present(_ id: String?) {
-        guard let id, let scene = SceneLibrary.resolve(id) else { return }
-        open(scene)
-        events.scenarioID = nil
+    private func presentRequestedScene() {
+        guard isActive, let request = events.takeSceneRequest(), let scene = SceneLibrary.resolve(request.id) else { return }
+        open(scene, stage: request.stage)
     }
 
     /// Every way into a Scene goes through here, so Plus Scenes always meet the paywall first.
     private func open(_ scene: RehearsalScene, stage: Stage? = nil) {
         if Access.scene(scene.id, plan: purchases.plan) {
             openScene = SceneOpen(scene: scene, stage: stage)
+            Analytics.track("chat_opened", ["scene_id": scene.id, "stage": stage?.rawValue ?? "home"])
         } else {
             paywall = .scene(scene)
         }
@@ -163,8 +162,10 @@ struct Nudge: View {
                 Image(systemName: symbol)
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 38, height: 38)
-                    .background(Circle().fill(tint))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(LinearGradient(colors: [tint.lighter(0.15), tint], startPoint: .top, endPoint: .bottom)))
+                    .shadow(color: tint.opacity(0.3), radius: 5, y: 3)
+                    .bob(2, period: 1.8, tilt: 10)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
                         .font(.rounded(16, .bold))
@@ -177,10 +178,14 @@ struct Nudge: View {
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(tint)
+                    .font(.system(size: 12, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 28, height: 28)
+                    .background(tint, in: Circle())
             }
-            .cozyCard(padding: 12)
+            .padding(14)
+            .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.18)))
         }
         .buttonStyle(.squish)
     }
@@ -207,20 +212,32 @@ private struct SceneCard: View {
                     }
                 }
             HStack(alignment: .center, spacing: 12) {
+                CharacterPortrait(characterID: scene.character.id, tint: scene.color, size: 40,
+                                  expression: .happy, animated: false)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(scene.title)
-                        .font(.rounded(20, .heavy))
+                        .font(.rounded(19, .heavy))
                         .foregroundStyle(Theme.ink)
                     Text(scene.titleEn)
-                        .font(.ui(14, .medium))
-                        .foregroundStyle(Theme.inkSoft)
+                        .font(.rounded(13, .semibold))
+                        .foregroundStyle(scene.color.darker(0.1))
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(scene.color)
+                HStack(spacing: 4) {
+                    Image(systemName: locked ? "lock.fill" : "bubble.left.fill")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(locked ? "Plus" : "Chat")
+                        .font(.rounded(14, .heavy))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(LinearGradient(colors: [scene.color.lighter(0.15), scene.color],
+                                                          startPoint: .top, endPoint: .bottom)))
+                .background(Capsule().fill(scene.color.darker(0.25)).offset(y: 3))
             }
-            .padding(16)
+            .padding(14)
+            .background(scene.color.opacity(0.09))
         }
         .background(Theme.card)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))

@@ -123,16 +123,21 @@ private struct CategoryPicker: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: category.symbol)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 12, weight: .bold))
+                                .bob(active ? 2 : 0, period: 1.6, tilt: active ? 10 : 0)
                             Text(category.title)
-                                .font(.rounded(14))
+                                .font(.rounded(14, .heavy))
                         }
                         .foregroundStyle(active ? .white : category.color)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .background(
-                            Capsule().fill(active ? category.color : category.color.opacity(0.12))
+                            Capsule().fill(active
+                                ? AnyShapeStyle(LinearGradient(colors: [category.color.lighter(0.15), category.color], startPoint: .top, endPoint: .bottom))
+                                : AnyShapeStyle(category.color.opacity(0.12)))
                         )
+                        .background(Capsule().fill(active ? category.color.darker(0.25) : .clear).offset(y: 3))
+                        .scaleEffect(active ? 1.04 : 1)
                     }
                     .buttonStyle(.plain)
                 }
@@ -174,11 +179,7 @@ private struct PhraseList: View {
                             }
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: speaker.isSpeaking(phrase.indo) ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(tint)
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(tint.opacity(0.12)))
+                        CuteSpeaker(speaking: speaker.isSpeaking(phrase.indo), tint: tint)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 13)
@@ -186,14 +187,13 @@ private struct PhraseList: View {
                 }
                 .buttonStyle(.plain)
                 if index < phrases.count - 1 {
-                    Divider().overlay(Theme.line).padding(.leading, 16)
+                    Divider().overlay(tint.opacity(0.15)).padding(.leading, 16)
                 }
             }
         }
         .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Theme.card)
-                .shadow(color: Theme.kopi.opacity(0.08), radius: 10, y: 4)
+            RoundedRectangle(cornerRadius: 22, style: .continuous).fill(tint.opacity(0.08))
         )
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(tint.opacity(0.18)))
     }
 }

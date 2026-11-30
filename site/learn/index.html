@@ -8,8 +8,12 @@
   <meta name="theme-color" content="#F6F1E8">
   <link rel="icon" type="image/png" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/learn/manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bahasa">
   <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/learn/learn.css">
+  <link rel="stylesheet" href="/learn/learn.css?v=21">
 </head>
 <body class="learn">
   <header class="top">
@@ -17,8 +21,10 @@
       <a class="brand" href="/"><img src="/assets/apple-touch-icon.png" alt="">Learn Bahasa</a>
       <nav>
         <a href="#/" data-nav="home">Learn</a>
+        <a href="#/chats" data-nav="chats">Chats</a>
         <a href="#/phrases" data-nav="phrases">Phrases</a>
         <a href="#/patterns" data-nav="patterns">Patterns</a>
+        <a href="#/words" data-nav="words">Words</a>
       </nav>
       <div class="acct" id="account-slot" hidden></div>
     </div>
@@ -36,7 +42,8 @@
   <noscript><p class="wrap">Learn Bahasa on the web needs JavaScript turned on.</p></noscript>
   <script src="/learn/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" defer></script>
-  <script src="/learn/app.js" defer></script>
-  <script src="/learn/account.js" defer></script>
+  <script src="/learn/habits.js?v=20" defer></script>
+  <script src="/learn/app.js?v=20" defer></script>
+  <script src="/learn/account.js?v=21" defer></script>
 </body>
 </html>

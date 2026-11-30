@@ -8,6 +8,7 @@ struct SceneHomeView: View {
     @EnvironmentObject private var progress: ProgressStore
     @EnvironmentObject private var purchases: PurchaseManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var paywall: PaywallContext?
     /// The Plus offer after a learner's first finished chat is shown once, when they're happiest.
     @AppStorage("bahasa.firstChatOffer") private var firstChatOfferShown = false
@@ -27,23 +28,26 @@ struct SceneHomeView: View {
 
     private var record: RehearsalState.SceneRecord { progress.rehearsal.record(scene.id) }
     private var tint: Color { scene.color }
+    private var actionTint: Color {
+        scene.accent == .sambal ? Theme.sambalAction : tint.darker(scene.accent == .kunyit ? 0.42 : 0.17)
+    }
 
     @ObservedObject private var speaker = Speaker.shared
     @State private var greeting: String?
 
     var body: some View {
-        CozyPage(title: scene.title, subtitle: scene.titleEn, artHeight: 280, pinned: true) {
+        CozyPage(title: scene.title, subtitle: scene.titleEn, artHeight: 205, compact: true, pinned: true) {
             heroArt
         } accessory: {
             topBar
         } content: {
-            greetingBubble
+            goalLine
             nextButton
-            goalCard
-            if let next = teaserScene { teaserCard(next) }
-            if let tip = scene.culture.first { tipCard(tip) }
+            greetingBubble
             if !scene.warmUps.isEmpty { prep }
+            if let tip = scene.culture.first { localTip(tip) }
             yourLines
+            if let next = teaserScene { teaserCard(next) }
         }
         .fullScreenCover(item: $playing, onDismiss: runQueued) { request in
             ScenePlayerView(scene: scene, stage: request.stage, store: progress, recallItems: request.recall) { next in
@@ -67,7 +71,7 @@ struct SceneHomeView: View {
             set: { if $0 == nil { warmUp = nil } }
         )) { request in
             if let unit = Curriculum.unit(for: request.lesson.id) {
-                LessonPlayerView(lesson: request.lesson, unit: unit)
+                LessonPlayerView(lesson: request.lesson, unit: unit, offersChat: false)
                     .environmentObject(progress)
             }
         }
@@ -158,7 +162,7 @@ struct SceneHomeView: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                    .frame(width: 38, height: 38)
+                    .frame(width: 44, height: 44)
                     .background(Circle().fill(.ultraThinMaterial))
             }
             .buttonStyle(.squish)
@@ -175,11 +179,11 @@ struct SceneHomeView: View {
                 Image(systemName: "person.fill")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Theme.ink)
-                    .frame(width: 38, height: 38)
+                    .frame(width: 44, height: 44)
                     .background(Circle().fill(.ultraThinMaterial))
             }
             .buttonStyle(.squish)
-            .accessibilityLabel("About you")
+            .accessibilityLabel("Profile")
         }
         .frame(maxWidth: .infinity)
     }
@@ -190,85 +194,99 @@ struct SceneHomeView: View {
         let speaking = greeting != nil && speaker.speakingText == greeting
         return PlaceIllustration(scene: scene, speaking: speaking,
                                  expression: speaking ? .neutral : (record.lived ? .happy : .neutral),
-                                 groundPad: 30)
+                                 groundPad: 23)
             .contentShape(Rectangle())
             .onTapGesture {
                 Haptics.pop()
                 greeting = hello
                 speaker.say(hello, voice: scene.character.id)
             }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Says hello")
+            .accessibilityHidden(true)
     }
 
-    /// The character says their first line to you. Tap to hear it.
     private var greetingBubble: some View {
-        let hello = progress.filler.fill(scene.node(scene.entry)?.them.text ?? "Halo!")
-        let speaking = greeting != nil && speaker.speakingText == greeting
+        let firstLine = scene.node(scene.entry)?.them
+        let hello = progress.filler.fill(firstLine?.text ?? "Halo!")
+        let gloss = progress.filler.fill(firstLine?.gloss ?? "")
+        let speaking = speaker.isSpeaking(hello)
         return Button {
             Haptics.tap()
             greeting = hello
             speaker.say(hello, voice: scene.character.id)
         } label: {
-            HStack(alignment: .bottom, spacing: 10) {
-                CharacterPortrait(characterID: scene.character.id, tint: tint, size: 52, speaking: speaking)
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(scene.character.name)
-                            .font(.rounded(12, .bold))
-                            .foregroundStyle(tint)
-                        Text(hello)
-                            .font(.rounded(17, .semibold))
-                            .foregroundStyle(Theme.ink)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: speaking ? "speaker.wave.3.fill" : "speaker.wave.2.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(tint)
+            HStack(spacing: 10) {
+                if !textSize.isAccessibilitySize {
+                    CharacterPortrait(characterID: scene.character.id, tint: tint, size: 34,
+                                      speaking: speaking, animated: speaking)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(ChatShape(mine: false).fill(Theme.card).shadow(color: Theme.kopi.opacity(0.08), radius: 8, y: 3))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(scene.character.name)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(actionTint)
+                    Text(hello)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    if !gloss.isEmpty {
+                        Text(gloss)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.inkSoft)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 2)
+                CuteSpeaker(speaking: speaking, tint: actionTint, size: 32)
             }
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: 44)
         }
-        .buttonStyle(.squish)
-        .accessibilityLabel("\(scene.character.name) says \(hello). Tap to hear it.")
+        .buttonStyle(.candy(tint, radius: 20))
+        .accessibilityHint("Plays the opening line")
+        .accessibilityIdentifier("scene.greeting")
     }
 
-    /// One obvious next step.
     private var nextButton: some View {
-        // The app picks the right kind of practice; the learner just presses one button.
-        let stage = nextStage ?? .perform
-        let fresh = record.rehearsals == 0
-        let title = fresh ? "Start" : (nextStage == nil ? "Play again" : "Continue")
-        let line = nextStage == nil ? "She'll say it a little differently" : stage.cozyLine
+        let recommendation = nextStage
+        let stage = recommendation ?? .perform
+        let title = recommendation == nil ? "Practise again" : stage.overviewAction
+        let detail = recommendation == nil ? "Try a different exchange" : stage.cozyLine
         return Button {
             Haptics.pop()
             open(stage, force: true)
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: stage == .live ? "figure.walk" : "play.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .frame(width: 50, height: 50)
-                    .background(Circle().fill(.white.opacity(0.22)))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.rounded(22, .heavy))
-                    Text(line)
-                        .font(.ui(14, .medium))
-                        .opacity(0.85)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(.headline, design: .rounded, weight: .bold))
+                    Text(detail).font(.subheadline).foregroundStyle(.white.opacity(0.95))
                 }
-                Spacer()
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: stage == .live ? "figure.walk" : "play.fill")
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundStyle(actionTint)
+                    .frame(width: 38, height: 38)
+                    .background(.white, in: Circle())
+                    .bob(2, period: 1.8)
+                    .accessibilityHidden(true)
             }
+            .multilineTextAlignment(.leading)
             .foregroundStyle(.white)
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 58)
             .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(tint)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(tint.darker(0.22)).offset(y: 4))
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(LinearGradient(colors: [actionTint.lighter(0.05), actionTint], startPoint: .top, endPoint: .bottom))
             )
+            .overlay(alignment: .top) {
+                Capsule().fill(LinearGradient(colors: [.white.opacity(0.1), .white.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .frame(height: 16).padding(.horizontal, 14).padding(.top, 4).allowsHitTesting(false)
+            }
         }
-        .buttonStyle(.squish)
+        .buttonStyle(CandyCardStyle(tint: actionTint, shape: RoundedRectangle(cornerRadius: 20, style: .continuous),
+                                    fill: .clear, depth: 5, base: actionTint.darker(0.3)))
+        .accessibilityIdentifier("scene.start")
     }
 
     private var nextStage: Stage? {
@@ -280,61 +298,70 @@ struct SceneHomeView: View {
         return nil
     }
 
-    private var goalCard: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "flag.fill")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(tint)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(tint.opacity(0.14)))
+    private var goalLine: some View {
+        Label {
             Text(scene.goalSummary)
-                .font(.ui(15, .medium))
+                .font(.subheadline)
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "flag.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(actionTint)
+                .accessibilityHidden(true)
         }
-        .cozyCard(padding: 14)
+        .accessibilityLabel("Goal. \(scene.goalSummary)")
     }
 
-    private func tipCard(_ tip: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "leaf.fill")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Theme.sawah)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(Theme.sawah.opacity(0.14)))
-            Text(tip)
-                .font(.ui(15))
-                .foregroundStyle(Theme.ink.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
+    private func localTip(_ tip: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
+                GlossyIcon(symbol: "leaf.fill", tint: Theme.sawah, size: 32)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Local tip")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text(tip)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
-        .cozyCard(padding: 14)
+        .pastelCard(Theme.sawah, padding: 14, flower: true)
+        .accessibilityElement(children: .combine)
     }
 
     private var prep: some View {
-        CozySection("Warm up") {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(scene.warmUps, id: \.lessonID) { w in
-                        Button {
-                            Haptics.select()
-                            warmUp = w
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: progress.isDone(lesson: w.lessonID) ? "checkmark" : "bolt.fill")
-                                    .font(.system(size: 11, weight: .bold))
-                                Text(w.title.components(separatedBy: " · ").first ?? w.title)
-                                    .font(.rounded(14, .semibold))
-                            }
-                            .foregroundStyle(Theme.indigo)
-                            .padding(.horizontal, 13)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Warm up")
+                .font(.system(.headline, design: .rounded, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+            let layout = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(FlowLayout(spacing: 6, lineSpacing: 2))
+            layout {
+                ForEach(scene.warmUps, id: \.lessonID) { warmUp in
+                    let done = progress.isDone(lesson: warmUp.lessonID)
+                    Button {
+                        Haptics.select()
+                        self.warmUp = warmUp
+                    } label: {
+                        Label(warmUp.title.components(separatedBy: " · ").first ?? warmUp.title,
+                              systemImage: done ? "checkmark.circle.fill" : "bolt.fill")
+                            .font(.system(.footnote, design: .rounded, weight: .heavy))
+                            .foregroundStyle(done ? Theme.sawah : Theme.indigo)
+                            .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .background(Capsule().fill(Theme.indigo.opacity(0.1)))
-                        }
-                        .buttonStyle(.squish)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(CandyCardStyle(tint: done ? Theme.sawah : Theme.indigo, shape: Capsule(),
+                                                fill: (done ? Theme.sawah : Theme.indigo).opacity(0.08), depth: 3))
+                    .padding(.vertical, 3)
+                    .accessibilityValue(done ? "Completed" : "")
                 }
             }
-            .scrollClipDisabled()
         }
     }
 
@@ -355,8 +382,17 @@ struct SceneHomeView: View {
     }
 }
 
-extension Stage {
-    /// A short, friendly line under the next-step button.
+private extension Stage {
+    var overviewAction: String {
+        switch self {
+        case .watch: return "Start conversation"
+        case .rehearse: return "Practise replies"
+        case .perform: return "Speak on your own"
+        case .live: return "Try it in real life"
+        case .recall: return "Review your replies"
+        }
+    }
+
     var cozyLine: String {
         switch self {
         case .watch: return "Listen in first"

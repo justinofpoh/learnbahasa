@@ -3,8 +3,11 @@ import SwiftUI
 struct LearnView: View {
     @EnvironmentObject private var progress: ProgressStore
     @EnvironmentObject private var purchases: PurchaseManager
+    @EnvironmentObject private var events: EventRouter
     @State private var openLesson: Lesson?
     @State private var paywall: PaywallContext?
+    @State private var didOpenLaunchLesson = false
+    @State private var showCourse = false
     @AppStorage(Reminders.askedKey) private var reminderAsked = false
 
     private var greeting: (indo: String, en: String) {
@@ -12,50 +15,119 @@ struct LearnView: View {
         case ..<11: return ("Selamat pagi", "Good morning")
         case ..<15: return ("Selamat siang", "Good day")
         case ..<18: return ("Selamat sore", "Good afternoon")
-        default: return ("Selamat malam", "Good evening. Take it easy.")
+        default: return ("Selamat malam", "Good evening")
+        }
+    }
+
+    private var timeSymbol: (name: String, tint: Color) {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case ..<11: return ("sun.horizon.fill", Theme.kunyit)
+        case ..<15: return ("sun.max.fill", Theme.kunyit)
+        case ..<18: return ("sunset.fill", Theme.sambal)
+        default: return ("moon.stars.fill", Theme.indigo)
         }
     }
 
     var body: some View {
         NavigationStack {
-            CozyPage(title: greeting.indo, subtitle: greeting.en, profile: true) {
-                TabArt.learn.view
-            } accessory: {
-                ArtChip(text: progress.streak > 0 ? "\(progress.streak)-day streak" : "Start a streak",
-                        symbol: "flame.fill", tint: Theme.sambal)
-            } content: {
-                if !reminderAsked && (progress.lessonsDone > 0 || progress.rehearsal.scenes.values.contains { $0.stars > 0 }) {
-                    Nudge(symbol: "bell.fill", tint: Theme.kunyit, title: "A gentle daily reminder?",
-                          note: "One nudge from a neighbour at 7 pm. Change it any time.") {
-                        Task { await Reminders.shared.enable() }
-                        reminderAsked = true
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    header
+                    let plan = purchases.plan
+                    let next = progress.nextLesson(availableTo: plan)
+                    let scene = SceneLibrary.suggestedScene(in: progress.rehearsal, plan: plan)
+                    let placementUsesPlus = progress.nextLesson.map { !Access.lesson($0.lesson.id, plan: plan) } ?? false
+                    let hasUnfinishedChat = scene.map { progress.rehearsal.record($0.id).stars == 0 } ?? false
+                    let leadWithChat = next == nil || (placementUsesPlus && hasUnfinishedChat)
+
+                    if let scene {
+                        let stage = nextStage(for: scene)
+                        ConversationHero(
+                            scene: scene,
+                            profile: progress.rehearsal.profile,
+                            lesson: leadWithChat ? nil : next?.lesson,
+                            chatActionTitle: stage == nil ? "Start chatting" : "Chat again",
+                            startChat: { events.openScene(scene.id, stage: stage) },
+                            startLesson: { if let next { open(next.lesson) } }
+                        )
+                        .appearIn(0)
+                    } else if let next {
+                        NextActivity(title: next.lesson.title, detail: "Unit \(next.unit.number) · \(next.unit.title)",
+                                     actionTitle: progress.lessonsDone == 0 ? "Start lesson" : "Continue learning",
+                                     symbol: "play.fill") {
+                            open(next.lesson)
+                        }
+                    }
+
+                    TimelineView(.everyMinute) { _ in
+                        CuteGoalCard()
+                    }
+                    .appearIn(1)
+
+                    HomePractice(
+                        scene: nil,
+                        lesson: leadWithChat ? next?.lesson : nil,
+                        recall: SceneLibrary.nextRecall(in: progress.rehearsal, plan: plan),
+                        openLesson: open,
+                        openCourse: { showCourse = true }
+                    )
+                    .appearIn(2)
+                    if !reminderAsked && (progress.lessonsDone > 0 || progress.rehearsal.scenes.values.contains { $0.stars > 0 }) {
+                        Nudge(symbol: "bell.fill", tint: Theme.kopi, title: "Set a daily reminder",
+                              note: "Practise at 7 pm. Change the time in Profile.") {
+                            Task { await Reminders.shared.enable() }
+                            reminderAsked = true
+                        }
                     }
                 }
-                if let next = progress.nextLesson {
-                    UpNextCard(unit: next.unit, lesson: next.lesson, goal: progress.goalFraction) {
-                        open(next.lesson)
-                    }
-                } else {
-                    AllDoneCard()
-                }
-                ForEach(Curriculum.units) { unit in
-                    UnitSection(unit: unit, nextLessonID: progress.nextLesson?.lesson.id,
-                                plus: !Access.lesson(unit.lessons.first?.id ?? "", plan: purchases.plan)) { lesson in
-                        open(lesson)
-                    }
-                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
             }
+            .background(Theme.paper.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showCourse) { CourseView(open: open) }
         }
         .fullScreenCover(item: $openLesson) { lesson in
             LessonPlayerView(lesson: lesson, unit: Curriculum.unit(for: lesson.id) ?? Curriculum.unit1)
         }
         .paywall($paywall)
         .onAppear {
-            if let id = LaunchArgs.lesson, let lesson = Curriculum.lesson(id) {
-                open(lesson)
-            }
+            guard !didOpenLaunchLesson, let id = LaunchArgs.lesson, let lesson = Curriculum.lesson(id) else { return }
+            didOpenLaunchLesson = true
+            open(lesson)
         }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(greeting.en)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.inkSoft)
+                HStack(spacing: 10) {
+                    Text(greeting.indo)
+                        .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Image(systemName: timeSymbol.name)
+                        .symbolRenderingMode(.multicolor)
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(timeSymbol.tint)
+                        .bob(3, period: 2.6, tilt: 8)
+                        .accessibilityHidden(true)
+                }
+            }
+            Spacer(minLength: 0)
+            ProfileButton()
+        }
+        .padding(.bottom, 1)
+    }
+
+    private func nextStage(for scene: RehearsalScene) -> Stage? {
+        progress.rehearsal.isUnlocked(.rehearse, scene: scene.id) ? .rehearse : nil
     }
 
     private func open(_ lesson: Lesson) {
@@ -67,10 +139,11 @@ struct LearnView: View {
     }
 }
 
-private struct UpNextCard: View {
-    let unit: Unit
-    let lesson: Lesson
-    let goal: Double
+private struct NextActivity: View {
+    let title: String
+    let detail: String
+    let actionTitle: String
+    let symbol: String
     let action: () -> Void
 
     var body: some View {
@@ -78,123 +151,145 @@ private struct UpNextCard: View {
             Haptics.pop()
             action()
         } label: {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        CharacterPortrait(characterID: Cast.tutorID, tint: .white, size: 30)
-                        Text("Yuk, lanjut!")
-                            .font(.rounded(14, .bold))
-                            .foregroundStyle(.white.opacity(0.92))
-                    }
-                    Text(lesson.title)
-                        .font(.rounded(24, .heavy))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
-                        Text("Start")
-                        Image(systemName: "play.fill").font(.system(size: 11, weight: .bold))
-                    }
-                    .font(.rounded(15, .bold))
-                    .foregroundStyle(unit.color)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .background(Capsule().fill(.white))
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Up next")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.9))
+                    Text(title)
+                        .font(.system(.title, design: .rounded, weight: .heavy))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(actionTitle)
+                        .font(.subheadline.weight(.bold))
+                        .padding(.top, 5)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                ZStack {
-                    Circle().stroke(.white.opacity(0.25), lineWidth: 7)
-                    Circle().trim(from: 0, to: max(0.001, goal))
-                        .stroke(.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    VStack(spacing: 0) {
-                        Text("\(Int((goal * 100).rounded()))%")
-                            .font(.rounded(15, .heavy))
-                        Text("today")
-                            .font(.rounded(10, .semibold))
-                            .opacity(0.8)
-                    }
-                    .foregroundStyle(.white)
-                }
-                .frame(width: 70, height: 70)
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .semibold))
+                    .frame(width: 48, height: 48)
+                    .background(.white.opacity(0.16), in: Circle())
+                    .accessibilityHidden(true)
             }
-            .padding(20)
-            .background(CalmSurface(color: unit.color))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .background(Theme.sambalAction, in: RoundedRectangle(cornerRadius: 21))
         }
         .buttonStyle(.squish)
+        .accessibilityLabel("\(actionTitle), \(title)")
+        .accessibilityHint(detail)
+        .accessibilityIdentifier("learn.next")
     }
 }
 
-private struct AllDoneCard: View {
+private struct CourseView: View {
+    @EnvironmentObject private var progress: ProgressStore
+    @EnvironmentObject private var purchases: PurchaseManager
+
+    let open: (Lesson) -> Void
+
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "party.popper.fill")
-                .font(.system(size: 24))
-            Text("All lessons done. Bagus sekali!")
-                .font(.rounded(17, .bold))
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 22) {
+                let nextID = progress.nextLesson(availableTo: purchases.plan)?.lesson.id
+                ForEach(Curriculum.units) { unit in
+                    UnitSection(unit: unit, nextLessonID: nextID,
+                                plus: purchases.plan == .free && !Access.freeUnitNumbers.contains(unit.number),
+                                open: open)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: 600)
+            .frame(maxWidth: .infinity)
         }
-        .foregroundStyle(.white)
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CalmSurface(color: Theme.sawah))
+        .background(Theme.paper.ignoresSafeArea())
+        .navigationTitle("Course")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
     }
 }
 
 private struct UnitSection: View {
-    let unit: Unit
-    let nextLessonID: String?
-    var plus = false
-    let open: (Lesson) -> Void
-
     @EnvironmentObject private var progress: ProgressStore
 
-    private var doneCount: Int { unit.lessons.filter { progress.isDone(lesson: $0.id) }.count }
+    let unit: Unit
+    let nextLessonID: String?
+    let plus: Bool
+    let open: (Lesson) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                UnitBadge(number: unit.number, tint: unit.color, size: 46)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                UnitBadge(number: unit.number, tint: unit.color, size: 40)
+                    .bob(2, period: 2.4, phase: Double(unit.number) * 0.6, tilt: 4)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(unit.indoTitle)
-                        .font(.rounded(19, .bold))
+                        .font(.system(.headline, design: .rounded, weight: .bold))
                         .foregroundStyle(Theme.ink)
                     Text(unit.title)
-                        .font(.ui(13, .medium))
+                        .font(.subheadline)
                         .foregroundStyle(Theme.inkSoft)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if plus {
-                    ArtChip(text: "Plus", symbol: "sparkles", tint: Theme.sambal)
+                    Label("Plus", systemImage: "lock.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.sambalAction)
                 } else {
-                    Text("\(doneCount)/\(unit.lessons.count)")
-                        .font(.rounded(13, .bold))
-                        .foregroundStyle(unit.color)
+                    let done = unit.lessons.filter { progress.isDone(lesson: $0.id) }.count
+                    Text("\(done)/\(unit.lessons.count)")
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.inkSoft)
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
-                ForEach(Array(unit.lessons.enumerated()), id: \.element.id) { index, lesson in
+                ForEach(unit.lessons) { lesson in
+                    if lesson.id != unit.lessons.first?.id { Divider().padding(.leading, 42) }
                     let done = progress.isDone(lesson: lesson.id)
                     let next = lesson.id == nextLessonID
                     Button {
                         Haptics.select()
                         open(lesson)
                     } label: {
-                        CozyRow(title: lesson.title) {
-                            StatusDot(state: done ? .done : (next ? .next : .open), tint: unit.color, symbol: next ? "play.fill" : nil)
-                        } trailing: {
-                            if next {
-                                Text("next")
-                                    .font(.rounded(12, .bold))
-                                    .foregroundStyle(unit.color)
+                        HStack(spacing: 10) {
+                            if plus && !done {
+                                Image(systemName: "lock.fill")
+                                    .foregroundStyle(Theme.inkSoft)
+                                    .frame(width: 34, height: 34)
+                            } else {
+                                StatusDot(state: done ? .done : (next ? .next : .open),
+                                          tint: unit.color, symbol: next ? "play.fill" : nil)
                             }
+                            Text(lesson.title)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Theme.ink)
+                                .multilineTextAlignment(.leading)
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.inkSoft)
                         }
+                        .padding(.vertical, 6)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if index < unit.lessons.count - 1 {
-                        Divider().overlay(Theme.line.opacity(0.7)).padding(.leading, 48)
-                    }
+                    .accessibilityLabel(lesson.title)
+                    .accessibilityValue(plus ? "Requires Plus" : (done ? "Completed" : (next ? "Up next" : "")))
                 }
             }
-            .cozyCard(padding: 14)
+            .padding(.horizontal, 12)
+            .background(unit.color.opacity(0.08), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(unit.color.opacity(0.18)))
         }
     }
 }

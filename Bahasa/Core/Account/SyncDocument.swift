@@ -10,6 +10,9 @@ struct SyncDocument: Codable, Equatable {
     var chats: [String: ChatMark] = [:]
     var profile: SyncProfile?
     var app: AppBackup?
+    /// The website's habit state (streak, daily goal, review cards, badges, stars). The app doesn't read it,
+    /// but passes it through untouched so a sync from the phone never wipes it (site/learn/habits.js).
+    var web: JSONValue?
 
     struct ChatMark: Codable, Equatable {
         var stars = 0
@@ -44,9 +47,10 @@ struct SyncDocument: Codable, Equatable {
         chats = (try? c.decodeIfPresent([String: ChatMark].self, forKey: .chats)) ?? [:]
         profile = try? c.decodeIfPresent(SyncProfile.self, forKey: .profile)
         app = try? c.decodeIfPresent(AppBackup.self, forKey: .app)
+        web = try? c.decode(JSONValue.self, forKey: .web)
     }
 
-    private enum CodingKeys: String, CodingKey { case v, lessons, xp, chats, profile, app }
+    private enum CodingKeys: String, CodingKey { case v, lessons, xp, chats, profile, app, web }
 }
 
 // MARK: - Merging
@@ -146,4 +150,31 @@ enum SyncMerge {
 
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
+}
+
+/// Any JSON value, kept exactly as it came, for parts of the shared document the app only carries.
+indirect enum JSONValue: Codable, Equatable {
+    case string(String), number(Double), bool(Bool), object([String: JSONValue]), array([JSONValue]), null
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if c.decodeNil() { self = .null }
+        else if let b = try? c.decode(Bool.self) { self = .bool(b) }
+        else if let n = try? c.decode(Double.self) { self = .number(n) }
+        else if let s = try? c.decode(String.self) { self = .string(s) }
+        else if let a = try? c.decode([JSONValue].self) { self = .array(a) }
+        else { self = .object(try c.decode([String: JSONValue].self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .string(let s): try c.encode(s)
+        case .number(let n): try c.encode(n)
+        case .bool(let b): try c.encode(b)
+        case .object(let o): try c.encode(o)
+        case .array(let a): try c.encode(a)
+        case .null: try c.encodeNil()
+        }
+    }
 }

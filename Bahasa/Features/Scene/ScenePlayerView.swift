@@ -41,7 +41,7 @@ struct ScenePlayerView: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(28)
         }
-        .onAppear { session.start() }
+        .onAppear { Haptics.prepare(); session.start() }
         .onDisappear { session.cancel() }
     }
 
@@ -215,11 +215,24 @@ private struct GoalStrip: View {
                         Text(goal.label)
                             .font(.ui(12, .medium))
                     }
-                    .foregroundStyle(done ? .white : (goal.optional ? Theme.inkSoft.opacity(0.8) : Theme.inkSoft))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(done ? Theme.benar : Theme.line.opacity(0.45)))
-                    .animation(.spring(response: 0.35, dampingFraction: 0.7), value: done)
+                    .foregroundStyle(done ? .white : (goal.optional ? Theme.inkSoft.opacity(0.8) : tint.darker(0.1)))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(done
+                        ? AnyShapeStyle(LinearGradient(colors: [Theme.benar.lighter(0.15), Theme.benar], startPoint: .top, endPoint: .bottom))
+                        : AnyShapeStyle(tint.opacity(0.10))))
+                    .overlay(Capsule().strokeBorder(done ? .clear : tint.opacity(0.2)))
+                    .overlay(alignment: .topTrailing) {
+                        if done {
+                            Image(systemName: "sparkle")
+                                .font(.system(size: 9, weight: .heavy))
+                                .foregroundStyle(Theme.kunyit)
+                                .offset(x: 3, y: -4)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .scaleEffect(done ? 1.04 : 1)
+                    .animation(.spring(response: 0.35, dampingFraction: 0.55), value: done)
                 }
             }
         }
@@ -759,12 +772,12 @@ private struct InputPanel: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(ChatShape(mine: true).fill(out ? Theme.line.opacity(0.3) : Theme.card))
-                    .overlay(ChatShape(mine: true).stroke(out ? Theme.line : tint.opacity(0.35), lineWidth: 1.5))
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.squish)
+                .buttonStyle(CandyCardStyle(tint: out ? Theme.inkSoft.opacity(0.4) : tint, shape: ChatShape(mine: true),
+                                            fill: out ? Theme.line.opacity(0.3) : Theme.card, depth: out ? 0 : 4))
                 .disabled(out)
+                .appearIn(session.options.firstIndex(where: { $0.id == option.id }) ?? 0, offset: 12)
             }
         }
     }

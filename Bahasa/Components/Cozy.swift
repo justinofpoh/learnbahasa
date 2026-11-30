@@ -7,6 +7,7 @@ struct CozyPage<Art: View, Accessory: View, Content: View>: View {
     let title: String
     var subtitle: String?
     var artHeight: CGFloat = 230
+    var compact: Bool = false
     /// Keep the accessory fixed while scrolling (for close buttons). Otherwise it scrolls with the art.
     var pinned: Bool = false
     /// Shows the learner's profile button in the top-right corner (every tab has it).
@@ -30,22 +31,24 @@ struct CozyPage<Art: View, Accessory: View, Content: View>: View {
                                     .padding(.top, geo.safeAreaInsets.top + 6)
                             }
                         }
-                    VStack(alignment: .leading, spacing: 26) {
+                    VStack(alignment: .leading, spacing: compact ? 14 : 26) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(title)
-                                .font(.rounded(32, .heavy))
+                                .font(compact ? .system(.title, design: .rounded, weight: .heavy) : .rounded(32, .heavy))
                                 .foregroundStyle(Theme.ink)
+                                .accessibilityAddTraits(.isHeader)
                             if let subtitle {
                                 Text(subtitle)
-                                    .font(.ui(15, .medium))
+                                    .font(compact ? .subheadline.weight(.medium) : .ui(15, .medium))
                                     .foregroundStyle(Theme.inkSoft)
                             }
                         }
                         content()
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 26)
-                    .padding(.bottom, 120)
+                    .padding(.top, compact ? 17 : 26)
+                    .padding(.bottom, compact ? 28 : 120)
+                    .frame(maxWidth: compact ? 620 : .infinity, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
                         UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
@@ -98,9 +101,11 @@ struct CozySection<Trailing: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .center, spacing: 8) {
+                SpinningFlower(color: Theme.sambal.opacity(0.55), period: 12)
+                    .frame(width: 16, height: 16)
                 Text(title)
-                    .font(.rounded(19, .bold))
+                    .font(.rounded(19, .heavy))
                     .foregroundStyle(Theme.ink)
                 Spacer(minLength: 8)
                 trailing()

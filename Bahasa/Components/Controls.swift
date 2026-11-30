@@ -3,25 +3,41 @@ import SwiftUI
 /// Primary button with a darker base layer that presses down.
 struct ChunkyButtonStyle: ButtonStyle {
     var color: Color = Theme.sambal
-    var depth: CGFloat = 4
+    var depth: CGFloat = 5
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.rounded(17))
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return configuration.label
+            .font(.rounded(17, .heavy))
             .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.12), radius: 0, y: 1)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(height: 56)
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous).fill(color)
+                shape.fill(LinearGradient(colors: [color.lighter(0.05), color],
+                                          startPoint: .top, endPoint: .bottom))
             )
+            .overlay(alignment: .top) {
+                // Soft glossy highlight across the top, like a candy button.
+                Capsule()
+                    .fill(LinearGradient(colors: [.white.opacity(0.12), .white.opacity(0)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(height: 18)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 4)
+                    .allowsHitTesting(false)
+            }
             .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(color)
-                    .brightness(-0.22)
+                shape
+                    .fill(color.darker(0.28))
                     .offset(y: configuration.isPressed ? 1 : depth)
             )
             .offset(y: configuration.isPressed ? depth - 1 : 0)
-            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
+            .animation(.spring(response: 0.22, dampingFraction: 0.55), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, down in
+                if down { Haptics.press() }
+            }
     }
 }
 
@@ -58,14 +74,15 @@ struct SpeakerButton: View {
             speaker.say(text, slow: slow)
         } label: {
             Image(systemName: slow ? "tortoise.fill" : (active ? "speaker.wave.3.fill" : "speaker.wave.2.fill"))
-                .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: size * 2.1, height: size * 2.1)
-                .background(Circle().fill(tint.opacity(active ? 0.22 : 0.12)))
-                .scaleEffect(active ? 1.08 : 1)
-                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: active)
+                .font(.system(size: size * 0.9, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: size * 2.2, height: size * 2.2)
+                .background(Circle().fill(LinearGradient(colors: [tint.lighter(0.15), tint], startPoint: .top, endPoint: .bottom)))
+                .background(Circle().fill(tint.darker(0.25)).offset(y: 2))
+                .scaleEffect(active ? 1.1 : 1)
+                .animation(.spring(response: 0.3, dampingFraction: 0.5), value: active)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.squish)
         .accessibilityLabel(slow ? "Play slowly" : "Play")
     }
 }
