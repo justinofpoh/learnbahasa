@@ -65,6 +65,12 @@ final class PurchaseManager: ObservableObject {
     @Published private(set) var plan: Plan
     @Published private(set) var purchasingProductID: String?
     @Published private(set) var subscription: SubscriptionStatus?
+    /// Plus given outside the App Store (giveaway codes, comps), read from the account's `plus_grants` row.
+    @Published private(set) var grantedUntil: Date?
+    /// True when the App Store subscription (via RevenueCat) is active, apart from any grant.
+    private var subscribed = false
+
+    var hasGrant: Bool { (grantedUntil ?? .distantPast) > Date() }
 
     private let forcedPlan: Plan?
     private var updatesTask: Task<Void, Never>?
@@ -181,7 +187,8 @@ final class PurchaseManager: ObservableObject {
             return
         }
         let active = info.entitlements.active.values.sorted { ($0.expirationDate ?? .distantFuture) > ($1.expirationDate ?? .distantFuture) }
-        let newPlan: Plan = active.isEmpty ? .free : .plus
+        subscribed = !active.isEmpty
+        let newPlan: Plan = (subscribed || hasGrant) ? .plus : .free
         subscription = active.first.map {
             SubscriptionStatus(productID: $0.productIdentifier, expirationDate: $0.expirationDate,
                                isInTrial: $0.periodType == .trial, willRenew: $0.willRenew)
@@ -190,6 +197,17 @@ final class PurchaseManager: ObservableObject {
         UserDefaults.standard.set(newPlan.rawValue, forKey: Self.cacheKey)
         Reminders.shared.scheduleTrialEnding(on: subscription?.isInTrial == true ? subscription?.expirationDate : nil,
                                              planName: ProductIDs.subscriptionGroupName)
+    }
+
+    /// Called by AccountManager with the signed-in account's grant (nil when signed out or none).
+    func applyGrant(until date: Date?) {
+        grantedUntil = date
+        guard forcedPlan == nil else { return }
+        let newPlan: Plan = (subscribed || hasGrant) ? .plus : .free
+        if newPlan != plan {
+            plan = newPlan
+            UserDefaults.standard.set(newPlan.rawValue, forKey: Self.cacheKey)
+        }
     }
 
     // MARK: Display helpers, always from live prices

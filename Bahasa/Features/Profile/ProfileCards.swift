@@ -214,7 +214,9 @@ struct PlusProfileCard: View {
     }
 
     private var note: String {
-        guard let status = purchases.subscription else { return "Every neighbour, every lesson." }
+        guard let status = purchases.subscription else {
+            return purchases.hasGrant ? "A gift from Learn Bahasa: every neighbour, every lesson" : "Every neighbour, every lesson."
+        }
         let kind = status.productID == ProductIDs.annual ? "Yearly" : "Monthly"
         guard let date = status.expirationDate else { return kind }
         let when = date.formatted(date: .abbreviated, time: .omitted)

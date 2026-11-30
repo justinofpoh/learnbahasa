@@ -33,6 +33,7 @@ final class AccountManager: ObservableObject {
 
     let client: SupabaseClient?
     private weak var progress: ProgressStore?
+    private weak var purchases: PurchaseManager?
     private var changes: AnyCancellable?
     private var applyingRemote = false
     private var appleNonce: String?
@@ -58,9 +59,10 @@ final class AccountManager: ObservableObject {
     }
 
     /// Call once at launch with the app's progress store.
-    func start(progress: ProgressStore) {
+    func start(progress: ProgressStore, purchases: PurchaseManager? = nil) {
         guard let client, self.progress == nil else { return }
         self.progress = progress
+        self.purchases = purchases
         if let user = client.auth.currentUser { signedIn(user) }
         // Push local changes a few seconds after they settle.
         changes = progress.objectWillChange
@@ -77,6 +79,7 @@ final class AccountManager: ObservableObject {
                 case .signedOut, .userDeleted:
                     account = nil
                     syncState = .idle
+                    purchases?.applyGrant(until: nil)
                 default:
                     break
                 }
@@ -305,7 +308,25 @@ final class AccountManager: ObservableObject {
     }
 
     /// Pulls the account's progress, merges it into this phone, and pushes the merged result back.
+    /// Reads this account's Plus grant (giveaway or comp) and hands it to PurchaseManager.
+    func refreshGrant() async {
+        guard let client, let account else {
+            purchases?.applyGrant(until: nil)
+            return
+        }
+        struct GrantRow: Decodable { let plus_until: Date }
+        do {
+            let rows: [GrantRow] = try await client.from("plus_grants").select("plus_until")
+                .eq("user_id", value: account.id).execute().value
+            guard self.account?.id == account.id else { return }
+            purchases?.applyGrant(until: rows.first?.plus_until)
+        } catch {
+            Self.logFailure(error, stage: "Plus grant")
+        }
+    }
+
     func sync() async {
+        await refreshGrant()
         guard let client, let progress, let account, syncState != .syncing else { return }
         syncState = .syncing
         do {
@@ -335,6 +356,7 @@ final class AccountManager: ObservableObject {
         try? await client.auth.signOut()
         account = nil
         syncState = .idle
+        purchases?.applyGrant(until: nil)
         if Purchases.isConfigured, !(Purchases.shared.isAnonymous) { _ = try? await Purchases.shared.logOut() }
         Analytics.reset()
     }

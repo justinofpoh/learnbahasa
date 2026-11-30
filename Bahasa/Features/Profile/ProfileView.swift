@@ -341,7 +341,6 @@ struct ProfileSheet: View {
     /// The account's email. Apple's "Hide My Email" relay addresses are shown as such, not as gibberish.
     private func displayEmail(_ email: String?) -> String? {
         guard let email, !email.isEmpty else { return nil }
-        if email.hasSuffix("@privaterelay.appleid.com") { return "Private email (Hide My Email)" }
         return email
     }
 
