@@ -25,7 +25,9 @@
     const prof = Object.assign({}, doc.profile || {});
     if (me.name) prof.name = me.name; else if (prof.name) me.name = prof.name;
     if (me.country) prof.country = me.country; else if (prof.country) me.country = prof.country;
-    const merged = Object.assign({}, doc, { v: 1, lessons: [...lessons].sort(), xp, chats, profile: prof });
+    // Streaks, reviews, badges and stars from the web app (habits.js) travel under "web".
+    const web = window.LBHabits ? window.LBHabits.importDoc(doc.web) : doc.web;
+    const merged = Object.assign({}, doc, { v: 1, lessons: [...lessons].sort(), xp, chats, profile: prof }, web ? { web } : {});
     const newLocal = {
       progress: { ...p, done: [...lessons], xp, chats: Object.keys(chats).filter((id) => (chats[id].stars || 0) > 0 || chats[id].lived) },
       profile: me,
@@ -120,6 +122,7 @@
     if (!client) return;
     await client.auth.signOut();
     user = null; state = "idle"; render();
+    window.dispatchEvent(new Event("lb:auth"));
   }
 
   async function deleteAccount(btn) {
@@ -197,14 +200,25 @@
       const was = user && user.id;
       user = session ? session.user : null;
       render();
+      if ((user && user.id) !== was) window.dispatchEvent(new Event("lb:auth"));
       if (user && user.id !== was) sync();
     });
     const { data } = await client.auth.getSession();
     user = data.session ? data.session.user : null;
     render();
-    if (user) sync();
+    if (user) { window.dispatchEvent(new Event("lb:auth")); sync(); }
   }
 
-  window.LBAccount = { schedule, render, sync, get enabled() { return enabled; } };
+  window.LBAccount = {
+    schedule, render, sync,
+    get enabled() { return enabled; },
+    /** The signed-in user, or null. */
+    get user() { return user; },
+    /** First name from the sign-in provider, for the greeting. */
+    get displayName() {
+      const meta = (user && user.user_metadata) || {};
+      return String(meta.given_name || meta.full_name || meta.name || "").trim().split(/\s+/)[0] || "";
+    },
+  };
   init();
 })();

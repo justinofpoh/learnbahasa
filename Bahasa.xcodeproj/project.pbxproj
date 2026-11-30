@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		BA0000000000000000000012 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = BA0000000000000000000011 /* RevenueCat */; };
 		BA0000000000000000000015 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = BA0000000000000000000014 /* Supabase */; };
+		BA0000000000000000000018 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = BA0000000000000000000017 /* PostHog */; };
 		BA000000000000000000002C /* BahasaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BA0000000000000000000020 /* BahasaWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -60,6 +61,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BA0000000000000000000012 /* RevenueCat in Frameworks */,
+				BA0000000000000000000018 /* PostHog in Frameworks */,
 				BA0000000000000000000015 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -115,6 +117,7 @@
 			name = Bahasa;
 			packageProductDependencies = (
 				BA0000000000000000000011 /* RevenueCat */,
+				BA0000000000000000000017 /* PostHog */,
 				BA0000000000000000000014 /* Supabase */,
 			);
 			productName = Bahasa;
@@ -171,6 +174,7 @@
 			packageReferences = (
 				BA0000000000000000000010 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				BA0000000000000000000013 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				BA0000000000000000000016 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BA0000000000000000000005 /* Products */;
@@ -276,14 +280,16 @@
 		BA000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ACCOUNTS_ENABLED = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Supporting/Bahasa.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Y4648M7S2X;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_IOS_CLIENT_ID = "716290769990-28tpq7lftiqjhht41hscjh7h3ikmrfd6.apps.googleusercontent.com";
 				INFOPLIST_FILE = Supporting/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Learn Bahasa";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
@@ -296,6 +302,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				POSTHOG_API_KEY = phc_pxgQuASyPfMveJb6Pj4kPdJYpMcN6TuANmrQkk86xDZ9;
+				POSTHOG_HOST = "https://us.i.posthog.com";
 				PRODUCT_BUNDLE_IDENTIFIER = com.justinpoh.bahasa;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REVENUECAT_API_KEY = test_wOwaVnImhLpXpHHBNSPHqAYgFCJ;
@@ -310,14 +318,16 @@
 		BA000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ACCOUNTS_ENABLED = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Supporting/Bahasa.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Y4648M7S2X;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				GOOGLE_IOS_CLIENT_ID = "716290769990-28tpq7lftiqjhht41hscjh7h3ikmrfd6.apps.googleusercontent.com";
 				INFOPLIST_FILE = Supporting/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Learn Bahasa";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
@@ -330,6 +340,8 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
+				POSTHOG_API_KEY = phc_pxgQuASyPfMveJb6Pj4kPdJYpMcN6TuANmrQkk86xDZ9;
+				POSTHOG_HOST = "https://us.i.posthog.com";
 				PRODUCT_BUNDLE_IDENTIFIER = com.justinpoh.bahasa;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REVENUECAT_API_KEY = appl_MjgbweexsSNxlyYHrazYdYtYhAq;
@@ -347,7 +359,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/BahasaWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Y4648M7S2X;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WidgetSupport/Info.plist;
@@ -373,7 +385,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = WidgetSupport/BahasaWidgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = Y4648M7S2X;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WidgetSupport/Info.plist;
@@ -442,6 +454,14 @@
 				minimumVersion = 2.55.0;
 			};
 		};
+		BA0000000000000000000016 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios.git";
+			requirement = {
+				kind = exactVersion;
+				version = 3.97.2;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -454,6 +474,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = BA0000000000000000000013 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
+		};
+		BA0000000000000000000017 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BA0000000000000000000016 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

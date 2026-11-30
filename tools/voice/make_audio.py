@@ -64,6 +64,7 @@ ST_VOICES = {
     "ibu-wayan": ("F3", 0.88), "pak-agus": ("M3", 0.9), "bu-ketut": ("F4", 0.88), "bu-sari": ("F5", 0.88),
     "putu": ("M2", 0.92), "mbok-kadek": ("F1", 0.88), "mbak-rina": ("F4", 0.9), "bli-made": ("M4", 0.92),
     "pak-nyoman": ("M5", 0.85), "mas-dimas": ("M2", 0.95), "pak-gede": ("M3", 0.88), "bli-komang": ("M4", 0.88),
+    "dokter-ayu": ("F2", 0.88), "pak-ketut": ("M5", 0.88),
 }
 
 # Same list as COUNTRIES in site/learn/app.js (the Indonesian names).

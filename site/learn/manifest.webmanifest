@@ -1,0 +1,14 @@
+{
+  "name": "Learn Bahasa",
+  "short_name": "Bahasa",
+  "description": "Learn Indonesian for life in Bali: lessons, chats with neighbours, and a daily streak.",
+  "start_url": "/learn/",
+  "scope": "/learn/",
+  "display": "standalone",
+  "background_color": "#F6F1E8",
+  "theme_color": "#F6F1E8",
+  "icons": [
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

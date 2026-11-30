@@ -13,6 +13,7 @@ struct PatternsView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 10) {
                                 UnitBadge(number: unit.number, tint: unit.color, size: 36)
+                                    .bob(2, period: 2.4, phase: Double(unit.number) * 0.6, tilt: 4)
                                 Text(unit.indoTitle)
                                     .font(.rounded(19, .bold))
                                     .foregroundStyle(Theme.ink)
@@ -23,21 +24,30 @@ struct PatternsView: View {
                                         PatternDetailView(entry: entry)
                                     } label: {
                                         CozyRow(title: entry.concept.title) {
-                                            Circle().fill(unit.color).frame(width: 9, height: 9).frame(width: 20)
+                                            Text("\(index + 1)")
+                                                .font(.rounded(13, .heavy))
+                                                .foregroundStyle(.white)
+                                                .frame(width: 28, height: 28)
+                                                .background(Circle().fill(LinearGradient(colors: [unit.color.lighter(0.15), unit.color],
+                                                                                         startPoint: .top, endPoint: .bottom)))
+                                                .shadow(color: unit.color.opacity(0.25), radius: 3, y: 2)
                                         } trailing: {
                                             Image(systemName: "chevron.right")
-                                                .font(.system(size: 12, weight: .bold))
-                                                .foregroundStyle(Theme.inkSoft.opacity(0.4))
+                                                .font(.system(size: 11, weight: .heavy))
+                                                .foregroundStyle(.white)
+                                                .frame(width: 24, height: 24)
+                                                .background(Circle().fill(unit.color.opacity(0.55)))
                                         }
                                     }
                                     .buttonStyle(.plain)
                                     if index < entries.count - 1 {
-                                        Divider().overlay(Theme.line.opacity(0.7)).padding(.leading, 34)
+                                        Divider().overlay(unit.color.opacity(0.15)).padding(.leading, 42)
                                     }
                                 }
                             }
-                            .cozyCard(padding: 14)
+                            .pastelCard(unit.color, padding: 14, flower: true)
                         }
+                        .appearIn(min(unit.number, 4))
                     }
                 }
             }

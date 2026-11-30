@@ -22,6 +22,7 @@ final class ProgressStore: ObservableObject {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd"
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .autoupdatingCurrent
         return f
     }()
 
@@ -41,11 +42,15 @@ final class ProgressStore: ObservableObject {
     // MARK: Derived
 
     var xp: Int { state.xp }
-    var todayXP: Int { state.todayXP }
-    var streak: Int { state.streak }
+    var todayXP: Int { state.lastActiveDay == Self.today ? state.todayXP : 0 }
+    var streak: Int {
+        if state.lastActiveDay == Self.today { return state.streak }
+        let yesterday = Calendar.autoupdatingCurrent.date(byAdding: .day, value: -1, to: Date())
+        return yesterday.map(Self.dayFormatter.string(from:)) == state.lastActiveDay ? state.streak : 0
+    }
     var lessonsDone: Int { state.lessonsDone.count }
     var scenariosDone: Int { state.scenariosDone.count }
-    var goalFraction: Double { min(1, Double(state.todayXP) / Double(Self.dailyGoal)) }
+    var goalFraction: Double { min(1, Double(todayXP) / Double(Self.dailyGoal)) }
 
     func isDone(lesson id: String) -> Bool { state.lessonsDone.contains(id) }
     func isDone(scenario id: String) -> Bool { state.scenariosDone.contains(id) }
@@ -53,11 +58,15 @@ final class ProgressStore: ObservableObject {
     /// First lesson not yet completed, scanning units in order. Starts at the learner's placement
     /// (from onboarding), then comes back for anything earlier they skipped.
     var nextLesson: (unit: Unit, lesson: Lesson)? {
+        nextLesson(availableTo: .plus)
+    }
+
+    func nextLesson(availableTo plan: Plan) -> (unit: Unit, lesson: Lesson)? {
         let start = LearnerLevel(rawValue: rehearsal.profile.level)?.startUnit ?? 1
         let later: [Unit] = Curriculum.units.filter { $0.number >= start }
         let earlier: [Unit] = Curriculum.units.filter { $0.number < start }
         let ordered: [Unit] = later + earlier
-        for unit in ordered {
+        for unit in ordered where plan == .plus || Access.freeUnitNumbers.contains(unit.number) {
             for lesson in unit.lessons where !isDone(lesson: lesson.id) {
                 return (unit, lesson)
             }

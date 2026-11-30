@@ -63,6 +63,15 @@ struct PlaceIllustration: View {
         case "Tetangga":
             IllustrationCanvas(drawing: TetanggaDrawing(speaking: speaking, expression: expression, busy: busy, compact: compact),
                                groundPad: groundPad, fps: fps)
+        case "Klinik":
+            IllustrationCanvas(drawing: KlinikDrawing(speaking: speaking, expression: expression, busy: busy, compact: compact),
+                               groundPad: groundPad, fps: fps)
+        case "Rumah":
+            IllustrationCanvas(drawing: RumahDrawing(speaking: speaking, expression: expression, busy: busy, compact: compact),
+                               groundPad: groundPad, fps: fps)
+        case "WA":
+            IllustrationCanvas(drawing: WADrawing(speaking: speaking, expression: expression, busy: busy, compact: compact),
+                               groundPad: groundPad, fps: fps)
         default:
             ZStack {
                 scene.color

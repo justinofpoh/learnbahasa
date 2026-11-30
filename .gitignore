@@ -14,3 +14,4 @@ node_modules/
 *.p8
 .env
 .env.*
+build-release/

@@ -24,7 +24,14 @@ enum AppTab: String, CaseIterable {
 
 /// `bahasa://talk/<scene id>` or `https://learnbahasa.app/talk/<scene id>` opens that Scene. Old ids (`s1`…`s5`, used by the App Store event) still work.
 final class EventRouter: ObservableObject {
-    @Published var scenarioID: String?
+    struct SceneRequest: Equatable {
+        let id: String
+        let stage: Stage?
+    }
+
+    @Published private(set) var sceneRequest: SceneRequest?
+    /// Another screen asking to switch tabs (the Learn page's Explore tiles and "All chats").
+    @Published var tabRequest: AppTab?
 
     /// Accepts `bahasa://talk/<id>` and the universal link `https://learnbahasa.app/talk/<id>`.
     func open(_ url: URL) {
@@ -37,54 +44,74 @@ final class EventRouter: ObservableObject {
         } else {
             return
         }
-        guard SceneLibrary.resolve(id) != nil else { return }
-        scenarioID = id
+        openScene(id)
+    }
+
+    func openScene(_ id: String, stage: Stage? = nil) {
+        guard let scene = SceneLibrary.resolve(id) else { return }
+        sceneRequest = SceneRequest(id: scene.id, stage: stage)
+    }
+
+    func takeSceneRequest() -> SceneRequest? {
+        let request = sceneRequest
+        sceneRequest = nil
+        return request
     }
 }
 
 struct RootView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var events = EventRouter()
     @State private var tab: AppTab = LaunchArgs.tab ?? .learn
     @AppStorage("bahasa.onboarded") private var onboarded = false
-    @State private var showSplash = !LaunchArgs.skipIntro
+    @State private var forceOnboarding = LaunchArgs.forceOnboarding
+    @State private var handledLaunchRoute = false
     @State private var paywall: PaywallContext? = LaunchArgs.paywall ? .general : nil
 
     /// Screenshot runs (any -tab/-scene/-lesson launch arg) skip the intro unless -onboarding is set.
     private var needsOnboarding: Bool {
-        LaunchArgs.forceOnboarding || (!onboarded && !LaunchArgs.skipIntro)
+        forceOnboarding || (!onboarded && !LaunchArgs.skipIntro)
     }
 
     var body: some View {
         ZStack {
             if needsOnboarding {
-                OnboardingView { startChat in
-                    withAnimation(.easeInOut(duration: 0.45)) {
-                        onboarded = true
-                        LaunchArgs.forceOnboarding = false
-                    }
-                    if startChat {
-                        tab = .talk
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            events.scenarioID = SceneLibrary.scenes.first?.id
-                        }
-                    }
-                }
+                OnboardingView(onFinish: finishOnboarding)
                 .transition(.opacity)
             } else {
                 tabs
                     .transition(.opacity)
             }
-
-            if showSplash {
-                SplashView {
-                    withAnimation(.easeOut(duration: 0.45)) { showSplash = false }
-                }
-                .transition(.opacity.combined(with: .scale(scale: 1.04)))
-                .zIndex(10)
-            }
         }
         .environmentObject(events)
         .paywall($paywall)
+        .onOpenURL { events.open($0) }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL { events.open(url) }
+        }
+        .onAppear {
+            guard !handledLaunchRoute else { return }
+            handledLaunchRoute = true
+            if events.sceneRequest == nil, let id = LaunchArgs.scene ?? LaunchArgs.scenario {
+                events.openScene(id, stage: LaunchArgs.stage)
+            }
+        }
+        .onChange(of: events.sceneRequest) { _, request in
+            if !needsOnboarding, request != nil { tab = .talk }
+        }
+    }
+
+    private func finishOnboarding(_ startChat: Bool) {
+        Analytics.track("onboarding_finished", ["start_chat": startChat])
+        LaunchArgs.forceOnboarding = false
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
+            if startChat, events.sceneRequest == nil {
+                events.openScene(SceneLibrary.warungLunch.id, stage: .rehearse)
+            }
+            tab = events.sceneRequest == nil ? .learn : .talk
+            onboarded = true
+            forceOnboarding = false
+        }
     }
 
     private var tabs: some View {
@@ -92,7 +119,7 @@ struct RootView: View {
             LearnView()
                 .tabItem { Label(AppTab.learn.title, systemImage: AppTab.learn.symbol) }
                 .tag(AppTab.learn)
-            TalkView()
+            TalkView(isActive: tab == .talk)
                 .tabItem { Label(AppTab.talk.title, systemImage: AppTab.talk.symbol) }
                 .tag(AppTab.talk)
             PatternsView()
@@ -103,12 +130,10 @@ struct RootView: View {
                 .tag(AppTab.phrases)
         }
         .tint(Theme.sambal)
-        .onOpenURL { url in
-            events.open(url)
-            if events.scenarioID != nil { tab = .talk }
-        }
-        .onChange(of: events.scenarioID) { _, id in
-            if id != nil { tab = .talk }
+        .onChange(of: events.tabRequest) { _, request in
+            guard let request else { return }
+            tab = request
+            events.tabRequest = nil
         }
     }
 }

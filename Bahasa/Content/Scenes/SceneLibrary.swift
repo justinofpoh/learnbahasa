@@ -7,7 +7,8 @@ enum SceneLibrary {
     static let scenes: [RehearsalScene] = [
         warungLunch, jalanOjek, pasarSarong, kosKamar, temanNgopi,
         laundryKiloan, apotekObat, bengkelBan, tetanggaMampir,
-        kafeKopi, rentalMotor, puraKamen
+        kafeKopi, rentalMotor, puraKamen,
+        klinikDokter, rumahTukang, waJanjian
     ]
 
     static func scene(_ id: String) -> RehearsalScene? {

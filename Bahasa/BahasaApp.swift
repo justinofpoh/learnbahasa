@@ -36,6 +36,7 @@ struct BahasaApp: App {
                 .tint(Theme.sambal)
                 .task {
                     purchases.start()
+                    Analytics.start()
                     account.start(progress: progress)
                 }
                 .onChange(of: scenePhase) { _, phase in

@@ -184,6 +184,7 @@ final class RehearsalSession: ObservableObject {
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             items.append(Item(kind: .them(text: text, gloss: filler.fill(line.gloss), chips: line.chips, reaction: false), nodeID: id))
         }
+        Haptics.bubble()
         phase = stage == .watch ? .watching : .resolving
         await speak(text, as: scene.character.id)
 
@@ -455,7 +456,7 @@ final class RehearsalSession: ObservableObject {
         commit()
         expression = outcome.goalReached || stage == .recall || stage == .watch ? .happy : .neutral
         withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { phase = .done }
-        Haptics.correct()
+        if outcome.goalReached || stage == .recall || stage == .watch { Haptics.celebrate() } else { Haptics.tap() }
     }
 
     private func commit() {

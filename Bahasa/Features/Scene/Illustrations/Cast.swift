@@ -29,6 +29,10 @@ enum Cast {
             return Figure(skin: Color(hex: 0xA9764C), hair: .hat(Color(hex: 0xD9B26A)), outfit: Theme.sambal, trim: Theme.card, collar: .crew)
         case "bli-komang":
             return Figure(skin: Color(hex: 0xB27B50), hair: .udeng(Theme.kunyit), outfit: Theme.card, trim: Theme.kunyit, collar: .crew)
+        case "dokter-ayu":
+            return Figure(skin: Color(hex: 0xC48E62), hair: .bun(flower: Theme.card), outfit: Theme.card, trim: Theme.laut, collar: .crew)
+        case "pak-ketut":
+            return Figure(skin: Color(hex: 0xA97348), hair: .short, outfit: Color(hex: 0x5B6B4E), trim: Theme.kunyit, collar: .jacket)
         case "pak-nyoman":
             return Figure(skin: Color(hex: 0xB57D52), hair: .udeng(Theme.card), outfit: Theme.card, trim: Theme.sawah, collar: .crew)
         case tutorID:

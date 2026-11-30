@@ -2,7 +2,7 @@ import SwiftUI
 
 /// All typed content for the app.
 enum Curriculum {
-    static let units: [Unit] = [unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11]
+    static let units: [Unit] = [unit1, unit2, unit3, unit4, unit5, unit6, unit7, unit8, unit9, unit10, unit11, unit12, unit13, unit14, unit15, unit16, unit17]
 
     static var allLessons: [Lesson] { units.flatMap(\.lessons) }
 
